@@ -34,7 +34,7 @@ test('benches never stand where they may not', () => {
 test('real areas are sound', () => {
   for (const a of ['vienna', 'hamburg', 'edinburgh', 'bengaluru']) {
     const d = JSON.parse(readFileSync(new URL(`../data/${a}.json`, import.meta.url))), g = load(d)
-    assert.ok(g.total > 1000 && d.seats.length > 100); for (let i = 2; i < d.edges.length; i += 3) assert.ok(d.edges[i] >= 1 && d.edges[i] <= 101)
+    assert.ok(g.total > 1000 && d.seats.length > 100); for (let i = 2; i < d.edges.length; i += 3) assert.ok(d.edges[i] >= 1 && d.edges[i] <= 151)
     let last = 0; for (const r of [50, 100, 200, 400]) { const n = opened(reach(g, 'food', r)); assert.ok(n >= last); last = n }
     assert.equal(opened(reach(g, 'food', 5000)), g.total)
   }

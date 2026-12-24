@@ -2,7 +2,7 @@
 // Lengths inside are whole decimetres, so results never depend on rounding.
 
 export function load(data) {
-  const n = data.xy.length / 2, count = new Int32Array(n + 1), { edges } = data
+  const n = data.xy.length / 2, count = new Int32Array(n + 1), edges = data.links ? data.edges.concat(data.links) : data.edges
   for (let i = 0; i < edges.length; i += 3) { count[edges[i] + 1]++; count[edges[i + 1] + 1]++ }
   for (let i = 0; i < n; i++) count[i + 1] += count[i]
   const at = count.slice(), to = new Int32Array(count[n]), len = new Int32Array(count[n])

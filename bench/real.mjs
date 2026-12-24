@@ -30,11 +30,12 @@ for (const area of AREAS) {
     // spread evenly: a grid over the square, moved to the nearest street
     const even = Array.from({ length: BUDGET }, (_, i) => [(i % 5 - 2) * edge / 2.5, (i < 5 ? -.5 : .5) * edge]).map(([x, y]) => inside.reduce((a, u) => Math.hypot(data.xy[2 * u] - x, data.xy[2 * u + 1] - y) < Math.hypot(data.xy[2 * a] - x, data.xy[2 * a + 1] - y) ? u : a, inside[0]))
     // A careful planner, added after seeing how weak the rules above are: sees which streets can already be reached, and each time puts a
-    // bench on the reachable point with the most unreached homes within the range in a straight line.
+    // bench on the reachable point with the most unreached homes within the range in a straight line, not counting homes near a bench already placed.
     const careful = []
     for (let i = 0; i < BUDGET; i++) {
       const { left } = reach(g, kind, range, careful), cell = range * 10, box = new Map()
-      for (const [node] of data.homes) if (left[node] < 0) { const x = data.xy[2 * node], y = data.xy[2 * node + 1], k = Math.floor(x / cell) + ',' + Math.floor(y / cell); (box.get(k) || box.set(k, []).get(k)).push(x, y) }
+      const served = (x, y) => careful.some(u => Math.hypot(data.xy[2 * u] - x, data.xy[2 * u + 1] - y) <= cell)
+      for (const [node] of data.homes) if (left[node] < 0 && !served(data.xy[2 * node], data.xy[2 * node + 1])) { const x = data.xy[2 * node], y = data.xy[2 * node + 1], k = Math.floor(x / cell) + ',' + Math.floor(y / cell); (box.get(k) || box.set(k, []).get(k)).push(x, y) }
       let top = -1, spot = -1
       for (const u of inside) if (left[u] >= 0 && !seat.has(u) && !careful.includes(u)) {
         const x = data.xy[2 * u], y = data.xy[2 * u + 1], cx = Math.floor(x / cell), cy = Math.floor(y / cell); let n = 0
