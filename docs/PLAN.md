@@ -16,3 +16,8 @@
 4. The answer for a new range appears in under 2 seconds in the browser.
 
 **Honest limits.** Benches missing from the map look like benches missing from the street, so every suggestion says "check on site". No slopes, crossings, snow or bench quality. Homes are buildings, not people.
+
+## Added after the first results
+- The careful planner, because the four simple rules were too weak to be a fair test.
+- "Best single bench each time", to show what the cleverer steps add.
+- No benches on crossings, steps, bridges, in tunnels or where roads meet, after a first plan put one in a junction. All results were rerun.

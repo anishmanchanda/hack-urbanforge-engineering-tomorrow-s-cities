@@ -9,7 +9,11 @@ export function load(data) {
   for (let i = 0; i < edges.length; i += 3) for (const [a, b] of [[edges[i], edges[i + 1]], [edges[i + 1], edges[i]]]) { to[at[a]] = b; len[at[a]++] = edges[i + 2] }
   const homes = new Int32Array(n)
   for (const [node] of data.homes) homes[node]++
-  return { n, first: count, to, len, homes, total: data.homes.length, seats: data.seats, places: data.places }
+  // Where a bench may stand, and for every other point the nearest place where it may.
+  const spot = new Int32Array(n).fill(-1), bad = new Set(data.banned || []), queue = []
+  for (let u = 0; u < n; u++) if (!bad.has(u)) { spot[u] = u; queue.push(u) }
+  for (const u of queue) for (let e = count[u]; e < count[u + 1]; e++) if (spot[to[e]] < 0) { spot[to[e]] = spot[u]; queue.push(to[e]) }
+  return { n, spot, first: count, to, len, homes, total: data.homes.length, seats: data.seats, places: data.places }
 }
 
 // Highest value first. Entries are [value, node]; stale ones are skipped by the caller.
@@ -71,14 +75,14 @@ export function fewest(s, most = Infinity) {
 const benches = b => { const out = []; for (; b; b = b.before) out.push(b.at); return out.reverse() }
 
 // Spend a budget: again and again take the bench, or the short chain of benches, that opens the most homes per bench.
-export function plan(g, kind, range, budget, onStep = () => {}) {
+export function plan(g, kind, range, budget, onStep = () => {}, simple = false) { // simple: single benches only, no second look
   const s = reach(g, kind, range); s.fixed = Uint8Array.from(s.seat)
   const start = opened(s), picks = []
   const best = (room, skip) => {
     let top = { gain: 0, chain: [] }
     const look = chain => { const gain = tryChain(s, chain); if (gain * (top.chain.length || 1) > top.gain * chain.length) top = { gain, chain } }
-    for (let u = 0; u < g.n; u++) if (s.left[u] >= 0 && s.left[u] < s.R) look([u])
-    if (room > 1) { const { last } = fewest(s, Math.min(room, 4)), seen = new Set(); for (let u = 0; u < g.n; u++) if (g.homes[u] && last[u] && last[u].size > 1 && !seen.has(last[u])) { seen.add(last[u]); look(benches(last[u])) } }
+    for (let u = 0; u < g.n; u++) if (s.left[u] >= 0 && s.left[u] < s.R && g.spot[u] === u) look([u])
+    if (room > 1 && !simple) { const { last } = fewest(s, Math.min(room, 4)), seen = new Set(); for (let u = 0; u < g.n; u++) if (g.homes[u] && last[u] && last[u].size > 1 && !seen.has(last[u])) { seen.add(last[u]); look(benches(last[u]).map(v => g.spot[v])) } }
     return top
   }
   while (picks.length < budget) {
@@ -89,12 +93,12 @@ export function plan(g, kind, range, budget, onStep = () => {}) {
   }
   // Second look: take each bench away in turn and see whether another spot is better.
   let total = opened(s)
-  for (let round = 0, better = true; better && round < 3; round++) {
+  for (let round = 0, better = true; better && !simple && round < 3; round++) {
     better = false
     for (let i = 0; i < picks.length; i++) {
       const rest = picks.filter((_, j) => j !== i), t = reach(g, kind, range, rest), without = opened(t)
       t.fixed = Uint8Array.from(t.seat); let top = total - without, spot = picks[i]
-      for (let u = 0; u < g.n; u++) if (t.left[u] >= 0 && t.left[u] < t.R) { const gain = tryChain(t, [u]); if (gain > top) { top = gain; spot = u } }
+      for (let u = 0; u < g.n; u++) if (t.left[u] >= 0 && t.left[u] < t.R && g.spot[u] === u) { const gain = tryChain(t, [u]); if (gain > top) { top = gain; spot = u } }
       if (spot !== picks[i]) { picks[i] = spot; total = without + top; better = true }
     }
     onStep(picks.length)

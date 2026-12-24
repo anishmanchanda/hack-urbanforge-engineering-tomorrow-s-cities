@@ -8,6 +8,7 @@ AREAS = {"vienna": ("Vienna, Josefstadt and Neubau", 48.2055, 16.3480), "hamburg
          "edinburgh": ("Edinburgh, Marchmont", 55.9390, -3.1930), "bengaluru": ("Bengaluru, Indiranagar", 12.9719, 77.6412)}
 HALF, EDGE, STEP = 600, 400, 10  # metres: half the study square, extra margin of streets around it, longest piece of street
 NOT_WALKED = {"motorway", "motorway_link", "trunk", "trunk_link", "construction", "proposed", "corridor", "elevator", "platform", "raceway", "bus_guideway", "razed", "abandoned"}
+FOOT = {"footway", "pedestrian", "path", "living_street", "track"}
 NOT_HOMES = {"garage", "garages", "shed", "roof", "carport", "hut", "school", "university", "college", "kindergarten", "church", "chapel", "cathedral", "mosque", "temple", "synagogue", "hospital", "office", "commercial", "retail", "industrial", "warehouse", "public", "civic", "government", "train_station", "transportation", "kiosk", "service", "greenhouse", "ruins", "construction", "hotel", "supermarket", "sports_centre", "grandstand", "toilets", "parking", "bunker", "storage_tank", "fire_station"}
 
 def overpass(q):
@@ -38,7 +39,9 @@ def build(name, label, lat, lon):
         if "highway" in t and e["type"] == "way":
             if t["highway"] in NOT_WALKED or t.get("foot") in ("no", "private") or t.get("access") in ("private", "no") and t.get("foot") not in ("yes", "designated") or t.get("area") == "yes": continue
             g = [xy(p) for p in e["geometry"]]
-            segments += [(a, b, t.get("name", "")) for a, b in zip(g, g[1:]) if a != b]
+            kind = ("bad" if t["highway"] == "steps" or t.get("footway") == "crossing" or t.get("tunnel", "no") != "no" or t.get("bridge", "no") != "no" or t.get("indoor") == "yes"
+                    else "foot" if t["highway"] in FOOT else "road")
+            segments += [(a, b, t.get("name", ""), kind) for a, b in zip(g, g[1:]) if a != b]
             continue
         c = xy(e) if "lat" in e else xy({"lat": (e["bounds"]["minlat"] + e["bounds"]["maxlat"]) / 2, "lon": (e["bounds"]["minlon"] + e["bounds"]["maxlon"]) / 2})
         if t.get("amenity") == "bench" or t.get("bench") == "yes": seats.append(c)
@@ -50,28 +53,30 @@ def build(name, label, lat, lon):
             if area >= 40 and max(abs(c[0]), abs(c[1])) <= HALF: homes.append(c)
     # snap every point of interest to the nearest place on a street
     cell, near = 50, defaultdict(set)
-    for i, (a, b, _) in enumerate(segments):
+    for i, (a, b, _, _) in enumerate(segments):
         for gx in range(int(min(a[0], b[0]) // cell), int(max(a[0], b[0]) // cell) + 1):
             for gy in range(int(min(a[1], b[1]) // cell), int(max(a[1], b[1]) // cell) + 1): near[gx, gy].add(i)
     cuts = defaultdict(set)
     def snap(p, limit):
         best = (limit, None, None); gx, gy = int(p[0] // cell), int(p[1] // cell)
         for i in {i for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in near[gx + dx, gy + dy]}:
-            (ax, ay), (bx, by), _ = segments[i]; dx, dy = bx - ax, by - ay
+            (ax, ay), (bx, by), _, _ = segments[i]; dx, dy = bx - ax, by - ay
             u = max(0, min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy))); d = math.hypot(p[0] - ax - u * dx, p[1] - ay - u * dy)
             if d < best[0]: best = (d, i, u)
         if best[1] is None: return None
         cuts[best[1]].add(best[2]); return best[1], best[2]
     at = lambda s: node((segments[s[0]][0][0] + s[1] * (segments[s[0]][1][0] - segments[s[0]][0][0]), segments[s[0]][0][1] + s[1] * (segments[s[0]][1][1] - segments[s[0]][0][1])))
     S = [snap(p, 30) for p in seats]; P = [(k, snap(p, 60), n) for k, p, n in places]; H = [(snap(p, 60), p) for p in homes]
-    names = {}
-    for i, (a, b, street) in enumerate(segments):
+    names, kinds, roads = {}, defaultdict(set), defaultdict(set)
+    for i, (a, b, street, kind) in enumerate(segments):
         length = math.hypot(b[0] - a[0], b[1] - a[1]); marks = {0.0, 1.0} | cuts[i]; n = max(1, math.ceil(length / STEP)); marks |= {j / n for j in range(n + 1)}
         ids = [at((i, u)) for u in sorted(marks)]
         for u, v in zip(ids, ids[1:]):
             if u != v: d = math.hypot(pts[u][0] - pts[v][0], pts[u][1] - pts[v][1]); adj[u][v] = adj[v][u] = max(.1, d)
-        if street:
-            for u in ids: names.setdefault(u, street)
+            if kind == "road" and u != v: roads[u].add(v); roads[v].add(u)
+        for u in ids:
+            kinds[u].add(kind)
+            if street: names.setdefault(u, street)
     S = [at(s) for s in S if s]; P = [(k, at(s), n) for k, s, n in P if s]; H = [(at(s), p) for s, p in H if s]
     # keep the main connected network
     left, main = set(adj), set()
@@ -81,14 +86,25 @@ def build(name, label, lat, lon):
             for v in adj[stack.pop()]:
                 if v not in group: group.add(v); left.discard(v); stack.append(v)
         if len(group) > len(main): main = group
+    # a footpath beside a street often has no name of its own: use the nearest named street within 40 m
+    grid = defaultdict(list)
+    for u in names: grid[int(pts[u][0] // 40), int(pts[u][1] // 40)].append(u)
+    for u in main - set(names):
+        gx, gy = int(pts[u][0] // 40), int(pts[u][1] // 40)
+        d, v = min(((math.dist(pts[u], pts[v]), v) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for v in grid[gx + dx, gy + dy]), default=(99, None))
+        if d <= 40: roads["name", u] = v
+    names.update({u: names[roads["name", u]] for u in main if ("name", u) in roads})
+    # no benches on crossings, steps, bridges or in tunnels, nor where roads meet
+    banned = {u for u in main if "foot" not in kinds[u] and ("bad" in kinds[u] or len(roads.get(u, ())) > 2)}
     order = {u: i for i, u in enumerate(sorted(main))}; words = sorted({names.get(u, "") for u in main}); w = {s: i for i, s in enumerate(words)}
     out = {"name": label, "lat": lat, "lon": lon, "half": HALF, "source": "OpenStreetMap contributors, ODbL 1.0", "date": data["osm3s"]["timestamp_osm_base"][:10],
            "xy": [round(c * 10) for u in order for c in pts[u]], "street": [w[names.get(u, "")] for u in order], "streets": words,
            "edges": [n for u in order for v, d in adj[u].items() if u < v for n in (order[u], order[v], round(d * 10))],
+           "banned": sorted(order[u] for u in banned),
            "seats": sorted({order[u] for u in S if u in order}), "places": [[k, order[u], n] for k, u, n in P if u in order],
            "homes": [[order[u], round(p[0] * 10), round(p[1] * 10)] for u, p in H if u in order]}
     json.dump(out, open(f"data/{name}.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    print(name, "nodes", len(order), "streets kept", f"{len(main) / len(adj):.0%}", "seats", len(out["seats"]), "of", len(seats), "homes", len(out["homes"]), "of", len(homes), {k: sum(p[0] == k for p in out["places"]) for k in ("pharmacy", "food", "stop")})
+    print(name, "nodes", len(order), "streets kept", f"{len(main) / len(adj):.0%}", "banned", len(banned), "unnamed", f"{sum(not names.get(u) for u in main) / len(main):.0%}", "seats", len(out["seats"]), "of", len(seats), "homes", len(out["homes"]), "of", len(homes), {k: sum(p[0] == k for p in out["places"]) for k in ("pharmacy", "food", "stop")})
 
 if len(sys.argv) == 5: build(sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]))
 else:

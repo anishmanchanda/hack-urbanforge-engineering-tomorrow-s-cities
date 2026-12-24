@@ -25,6 +25,12 @@ test('fewest benches matches trying everything', () => {
 test('plans count their homes correctly and never exceed the budget', () => {
   for (let seed = 1; seed <= 60; seed++) { const d = town(seed), g = load(d), p = plan(g, 'shop', 60, 3), ok = slowReach(d, 60)(p.picks); assert.ok(p.picks.length <= 3); assert.equal(p.total, d.homes.filter(h => ok(h[0])).length) }
 })
+test('benches never stand where they may not', () => {
+  const g = load({ ...street(200), banned: [10] }), p = plan(g, 'shop', 110, 1)
+  assert.equal(p.total, 2); assert.ok(p.picks[0] !== 10)
+  const d = JSON.parse(readFileSync(new URL('../data/vienna.json', import.meta.url))), bad = new Set(d.banned), v = load(d)
+  assert.ok(bad.size > 100); for (const u of plan(v, 'pharmacy', 100, 10).picks) assert.ok(!bad.has(u))
+})
 test('real areas are sound', () => {
   for (const a of ['vienna', 'hamburg', 'edinburgh', 'bengaluru']) {
     const d = JSON.parse(readFileSync(new URL(`../data/${a}.json`, import.meta.url))), g = load(d)

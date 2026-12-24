@@ -1,0 +1,15 @@
+{
+ "note": "Measured by hand in the page, in the Claude app's built-in Chromium browser on an 8 GB Mac, 25 December 2026. Milliseconds from the change to the drawn map, or from the button to the finished plan.",
+ "newDistance": {
+  "50 m": 12,
+  "100 m": 18,
+  "200 m": 20,
+  "300 m": 20
+ },
+ "planTenBenchesPharmacy100m": {
+  "vienna": 1232,
+  "hamburg": 923,
+  "edinburgh": 410,
+  "bengaluru": 411
+ }
+}

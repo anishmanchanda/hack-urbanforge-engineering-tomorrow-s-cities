@@ -15,7 +15,7 @@ function walk(g, starts) {
 }
 for (const area of AREAS) {
   const data = JSON.parse(readFileSync(`data/${area}.json`)), g = load(data), inside = [], edge = data.half * 10
-  for (let u = 0; u < g.n; u++) if (Math.abs(data.xy[2 * u]) <= edge && Math.abs(data.xy[2 * u + 1]) <= edge) inside.push(u)
+  for (let u = 0; u < g.n; u++) if (Math.abs(data.xy[2 * u]) <= edge && Math.abs(data.xy[2 * u + 1]) <= edge && g.spot[u] === u) inside.push(u)
   const far = starts => { const { d } = walk(g, starts); return inside.reduce((a, u) => d[u] !== Infinity && d[u] > d[a] ? u : a, inside[0]) }
   // farthest from any seat, then farthest from those too
   const gaps = []; for (let i = 0; i < BUDGET; i++) gaps.push(far([...g.seats, ...gaps]))
@@ -43,13 +43,13 @@ for (const area of AREAS) {
       }
       careful.push(spot)
     }
-    const simple = { random: Math.round(random), even: gain(even), longestGap: gain(gaps), busiest: gain(busy), careful: gain(careful) }
+    const simple = { random: Math.round(random), even: gain(even), longestGap: gain(gaps), busiest: gain(busy), careful: gain(careful), oneAtATime: gain(plan(g, kind, range, BUDGET, () => {}, true).picks) }
     // What if the map misses benches? Add a quarter more seats at random and score the same plan.
     const missing = Array.from({ length: 20 }, () => { const extra = Array.from({ length: Math.round(g.seats.length / 4) }, () => r() * g.n | 0), b = opened(reach(g, kind, range, extra)); return opened(reach(g, kind, range, [...extra, ...p.picks])) - b }).reduce((a, b) => a + b) / 20
     rows.push({ area, kind, range, homes: g.total, before: base, after: p.total, beforePercent: pct(base, g.total), afterPercent: pct(p.total, g.total), tool: p.total - base, ...simple, ifQuarterMoreSeatsExist: Math.round(missing) })
   }
 }
 const sum = (list, k) => list.reduce((a, r) => a + r[k], 0), names = ['random', 'even', 'longestGap', 'busiest']
-const totals = [50, 100, 150, 200].map(range => { const l = rows.filter(r => r.range === range), best = Math.max(...names.map(k => sum(l, k))); return { range, tool: sum(l, 'tool'), ...Object.fromEntries(names.map(k => [k, sum(l, k)])), timesBestSimple: +(sum(l, 'tool') / best).toFixed(2), careful: sum(l, 'careful'), timesCareful: +(sum(l, 'tool') / sum(l, 'careful')).toFixed(2), beatsCarefulIn: l.filter(r => r.tool > r.careful).length + ' of ' + l.length, atLeastTwiceIn: l.filter(r => r.tool >= 2 * Math.max(...names.map(k => r[k]))).length + ' of ' + l.length, ifQuarterMoreSeatsExist: sum(l, 'ifQuarterMoreSeatsExist') } })
+const totals = [50, 100, 150, 200].map(range => { const l = rows.filter(r => r.range === range), best = Math.max(...names.map(k => sum(l, k))); return { range, tool: sum(l, 'tool'), ...Object.fromEntries(names.map(k => [k, sum(l, k)])), timesBestSimple: +(sum(l, 'tool') / best).toFixed(2), careful: sum(l, 'careful'), oneAtATime: sum(l, 'oneAtATime'), timesCareful: +(sum(l, 'tool') / sum(l, 'careful')).toFixed(2), beatsCarefulIn: l.filter(r => r.tool > r.careful).length + ' of ' + l.length, atLeastTwiceIn: l.filter(r => r.tool >= 2 * Math.max(...names.map(k => r[k]))).length + ' of ' + l.length, ifQuarterMoreSeatsExist: sum(l, 'ifQuarterMoreSeatsExist') } })
 writeFileSync('results/real.json', JSON.stringify({ budget: BUDGET, totals, rows }, null, 1) + '\n')
 console.table(rows.filter(r => r.range === 100)); console.table(totals)
