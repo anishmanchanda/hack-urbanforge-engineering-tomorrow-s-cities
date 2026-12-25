@@ -1,0 +1,13 @@
+{
+  "steps": [
+    {"say": "Next Bench is for people who must sit down every so often. In this Vienna area, 473 of 1,404 buildings can reach a pharmacy with a rest every 100 metres.", "do": "goto", "text": "/"},
+    {"say": "Raise the limit to 200 metres and almost every building can reach one. The gap between seats decides who can make the trip.", "do": "fill", "selector": "#range", "text": "200"},
+    {"say": "Back to 100 metres. We have a budget of ten new benches, and walks follow mapped paths only.", "do": "fill", "selector": "#range", "text": "100"},
+    {"say": "The planner runs in the browser. It tries single sites and short chains, because some gaps need more than one bench.", "do": "click", "selector": "#find"},
+    {"say": "In the model, ten benches bring 373 more buildings within reach of a pharmacy. The app calls these buildings homes.", "do": "wait", "selector": "#plan li button"},
+    {"say": "Each pin is a place to survey, not an approved site. No suggested spot has been checked on site.", "do": "click", "selector": "#plan li:first-child button"},
+    {"say": "Across twelve separate tests at 100 metres, it gained 2,039 buildings. A more careful comparison planner gained 1,319.", "do": "click", "selector": "#results table"},
+    {"say": "A small sample grid lets you place three benches yourself, or show the choice the planner makes.", "do": "click", "selector": "#best"},
+    {"say": "No older or disabled person has tested this yet. The next step is to check these walks with residents and a street team.", "do": "wait", "selector": "body"}
+  ]
+}

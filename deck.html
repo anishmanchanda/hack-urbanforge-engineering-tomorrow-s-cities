@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Next Bench: slides</title>
+<style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Avenir Next,Segoe UI,Arial,sans-serif;color:#183e32;background:#888;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+section{width:1280px;height:720px;overflow:hidden;background:#faf9f2;padding:64px 80px;position:relative;page-break-after:always;break-after:page}
+h1{font-size:96px}
+h2{font-size:46px;margin-bottom:32px}
+p,li{font-size:26px;line-height:1.45}
+p{margin-bottom:20px}
+ul,ol{padding-left:32px}
+li{margin-bottom:14px}
+table{border-collapse:collapse;width:100%;margin-bottom:24px}
+th,td{font-size:24px;text-align:left;padding:13px 12px;border-bottom:2px solid #cbd8cf}
+.big{font-size:40px;line-height:1.35}
+.small{font-size:19px;color:#4d665b}
+.accent{color:#0b7048}
+img{display:block;width:1010px;height:568px;margin:0 auto;border:2px solid #cbd8cf}
+.shot{padding:30px 80px}
+.shot h2{font-size:34px;margin-bottom:18px}
+code{font-size:.9em;background:#e3efe6;padding:2px 8px}
+</style>
+</head>
+<body>
+<section>
+<p class="accent">UrbanForge · Accessibility</p>
+<h1>Next Bench</h1>
+<p class="big" style="margin-top:36px;max-width:900px">Where would a few more benches let more people's homes reach a pharmacy, a food shop or a stop?</p>
+<p style="margin-top:90px">[[NAME]] · solo entry</p>
+<p class="small">[[REPO]]</p>
+</section>
+<section>
+<h2>Problem</h2>
+<p class="big">Some people can only walk a short way before they must sit.</p>
+<p class="big">A shop can be close and still be out of reach, because there is nowhere to rest on the way.</p>
+<p style="margin-top:40px">A street team with money for ten benches needs to know which gaps matter. Some gaps need two or three benches before any walk opens.</p>
+</section>
+<section>
+<h2>Solution</h2>
+<ul>
+<li>Choose a neighbourhood, a destination and how far someone can walk between rests.</li>
+<li>See which buildings can make the walk today.</li>
+<li>Give a bench budget and get numbered survey points.</li>
+<li>Record a rejected site or a missed seat and plan again.</li>
+<li>Export a survey CSV.</li>
+</ul>
+<p style="margin-top:40px">Four bundled areas: Vienna, Hamburg, Edinburgh and Bengaluru.</p>
+</section>
+<section class="shot">
+<h2>Demo: Vienna pharmacies, 100 m, ten benches: +373 buildings</h2>
+<img src="docs/plan.jpg" alt="Vienna map with ten numbered survey points and newly reachable buildings">
+<p class="small" style="margin-top:10px">Rendered from the app's map drawing with added text. The app calls buildings “homes”. Video: [[VIDEO]]</p>
+</section>
+<section class="shot">
+<h2>Demo: one walk, rest by rest</h2>
+<img src="docs/home.jpg" alt="Route from home 186 to a pharmacy with two rests">
+<p class="small" style="margin-top:10px">Rendered from the app's map drawing with added text. Proposed benches are not installed or site-checked.</p>
+</section>
+<section>
+<h2>How it works</h2>
+<ol>
+<li>OpenStreetMap streets become a graph.</li>
+<li>A search outward from every destination, building on Dijkstra's method (1959), tracks the distance left. A seat restores it.</li>
+<li>A second pass finds the fewest new benches each building would need.</li>
+<li>The planner counts what each eligible site opens, tries short chains, then tries moving benches.</li>
+<li>It runs in the browser in a web worker. The product uses no AI, trained model or outside service.</li>
+</ol>
+<p class="small" style="margin-top:30px">Built with Claude agents and OpenAI Codex, directed by the entrant. They wrote the code, tests and text.</p>
+</section>
+<section>
+<h2>Evidence</h2>
+<table>
+<tr><th>Ten benches in each of 12 cases, total gain</th><th>50 m</th><th>100 m</th><th>150 m</th><th>200 m</th></tr>
+<tr><td><b>Next Bench</b></td><td><b>546</b></td><td><b>2,039</b></td><td><b>2,461</b></td><td><b>2,109</b></td></tr>
+<tr><td>Careful planner (straight-line demand)</td><td>313</td><td>1,319</td><td>1,645</td><td>1,318</td></tr>
+</table>
+<p class="small">A building can count once per destination type. The careful planner was added after the simple rules proved weak. Reproduce: <code>node bench/real.mjs</code></p>
+<ul style="margin-top:28px">
+<li>Fewest benches: matched exhaustive search on 3,250 generated points.</li>
+<li>Budget plans on 148 small networks: 99.68% of the best on average, worst 85.7%.</li>
+</ul>
+<p class="small">Reproduce: <code>node bench/check.mjs</code></p>
+</section>
+<section>
+<h2>Limits</h2>
+<ul>
+<li>No older or disabled person, planner or city has tested it.</li>
+<li>No suggested spot has been checked on site, and one could fall in a traffic lane.</li>
+<li>Homes are buildings, guessed from map labels, not counts of people.</li>
+<li>Hills, busy crossings and bench quality are ignored.</li>
+<li>Ten-bench plans on real streets are not proven to be the best possible.</li>
+<li>78 simulated extra seats cut the Vienna pharmacy gain from 373 to 266 on average.</li>
+<li>Browser layout, gestures and response time are unverified.</li>
+</ul>
+</section>
+<section>
+<h2>What's next</h2>
+<ol>
+<li>Fetch the maps again with path tags and rerun the results.</li>
+<li>Check the ten Vienna sites on foot.</li>
+<li>Walk the routes with people who need rests, and ask a street team what would stop installation.</li>
+<li>Add slopes and crossings.</li>
+<li>Estimate people helped and the cost of installing and maintaining benches.</li>
+</ol>
+<p class="small" style="margin-top:60px">Map data © OpenStreetMap contributors, ODbL 1.0. Code under MIT. [[REPO]]</p>
+</section>
+</body>
+</html>

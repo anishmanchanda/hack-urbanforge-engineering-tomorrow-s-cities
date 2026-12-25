@@ -1,55 +1,108 @@
 # Next Bench
 
-**In the Vienna study area, ten proposed benches give 373 more residential buildings a modelled walk to a pharmacy with a rest every 100 m.** Reach rises from 473 to 846 of 1,404 buildings. No site has been verified.
+Next Bench is a browser tool for people who can only walk a short way before they need to sit. It shows which buildings can reach a pharmacy, a food shop or a public transport stop with a seat at least every so many metres, and suggests where new benches would open more of those walks.
 
-![The Vienna plan with numbered survey points and orange diamonds marking newly reachable buildings](docs/plan.jpg)
+**In the Vienna study area, at 100 m between rests, ten proposed benches raise modelled pharmacy reach from 473 to 846 of 1,404 buildings.** No proposed site has been checked on site.
 
-[Watch the narrated walkthrough](docs/demo.mp4) · [Review the ten sites](docs/survey.md) · [Read the algorithm](src/bench.js) · [Submission](SUBMISSION.md)
+![Vienna plan with ten numbered survey points; orange diamonds mark buildings that become reachable](docs/plan.jpg)
 
-## Run locally
+Entry for UrbanForge (track: Accessibility) by [[NAME]]. Team: Next Bench (solo).
 
-From a clean checkout with Python 3.9+ run `./run.sh` and open http://localhost:8000/. Set `PORT` to change it, for example `PORT=11380 ./run.sh`. Stop with Ctrl+C. The app, maps, audio and video work offline with no packages, keys or model. External map links and new downloads need internet access.
+[Demo video](media/demo.mp4) · [Repository]([[REPO]]) · [Submission answers](SUBMISSION.md) · [Slides](deck.html)
 
-With Node 20+ and npm, run `./test.sh`. It installs jsdom and @napi-rs/canvas on first use, with packages and caches under `node_modules`. Tests cover algorithms, imported tags, sites, sensitivity, the guided tour, survey export and worker planning. Set `LOCAL_DEMO_PORT` to test against a running server. The page harness uses jsdom, a CPU canvas and worker threads.
+## Run it
 
-For static hosting run `python3 -B serve.py --build`. Extract `next-bench-static.zip` at the root of a static site. It includes the source download. No public site or repository has been published.
-
-## Try it
-
-Choose **Take the narrated Vienna tour** and press **Play tour**, or follow these steps.
-
-1. At 100 m select home **186**. Move to 200 m, then return to 100 m. The label under the slider measures input through the frame following the canvas draw on your device. The [2 s browser target](docs/PLAN.md) still needs a browser run here. [CPU timings](results/speed.json) exclude browser layout and paint.
-2. Select **Plan bench locations**, then home **186** again. Follow the dark walk and check each distance. Try inferred shortcuts to see how gaps between mapped lines change the result.
-3. Choose a street, expand **Site measurements** and compare seats within 100 m. Export the CSV before changing neighbourhood or reloading. Reporting an existing seat changes the baseline. An obstruction rules out placements within 15 m. Both re-run the planner. Measurements alone only update the export.
-
-## What we learned
-
-A short gap between nearby lines can hide a wall. Allowing shortcuts up to 15 m raises Vienna’s starting count from 473 to 714. The default follows mapped paths. The archived maps also lack original way tags. We now require an outer line of three roughly parallel paths with the same street label, in addition to prior exclusions and a 5 m junction buffer. This removes likely centrelines but can still select traffic lanes or miss usable sites. Sparse mapping can leave part of the budget unspent.
-
-The [survey sheet](docs/survey.md) shows measured map offsets and seat counts. **Actual usability is unknown.** Check clear width, slope, kerbs, crossings and ownership with residents and a street team. The model snaps buildings and seats to paths, ignores the distance to those points and counts buildings as proxies for homes. It does not assess whether someone can safely make the trip.
-
-## Evidence
-
-A search from destinations keeps the greatest distance remaining at each point. A seat restores full range. Processing successive bench counts gives a lower bound for each home because that search allows any point to hold a seat. The budget planner scores eligible sites and short chains along the network, then tries relocations. Real plans have no optimality guarantee.
-
-- [Exhaustive checks](results/checks.json) matched the fewest benches through four additions on 3,250 points in 250 generated networks. On 148 small positive-gain cases, the planner averaged 99.68% of optimum. Its worst case was 85.7%.
-- [At 100 m](results/real.json), Next Bench gained 2,039 buildings versus 1,319 for a simulated planner that updates reach but estimates demand in a straight line. These totals sum 12 independent budgets of up to ten benches. A building can count for multiple destinations. Scoring single sites alone gained 1,993. [Shortcut results](results/inferred.json) are separate.
-- [Missing-seat simulation](src/scenario.js) adds a quarter of the local mapped count, rounded, at distinct eligible points within 100 m of in-area seats, preferring matching street labels. Each draw rescored the fixed plan against its own baseline. Adding 78 seats near Vienna’s 311 mapped seats reduced the mean gain to 266 across 20 draws. Actual map completeness is unknown.
-
-## Reproduce
+With Python 3.9 or later:
 
 ```sh
-node bench/check.mjs
-node bench/real.mjs
-node bench/survey.mjs
+./run.sh            # then open http://localhost:8000/
+PORT=11380 ./run.sh # another port
 ```
 
-To import another area with Overpass access, run `python3 -B data/fetch.py london "London, Walworth" 51.4870 -0.0930`, add its option to the place selector in `index.html` and restart. Fresh imports retain placement tags and restrict pins to footways and pedestrian ways, excluding reported nonzero or ambiguous inclines. Missing grade still requires inspection.
+The app and its four bundled maps need no packages, keys, account or internet connection. The external map links and new map downloads do need internet.
 
-After installing test dependencies, `node bench/demo.mjs` regenerates the illustrations and video with FFmpeg and libx264. It records the app canvas and retypesets controls from live DOM values. The in-page tour operates the actual interface. [Production notes](DISCLOSURES.md) cover optional narration generation.
+Tests need Node 20 or later and npm. `./test.sh` installs jsdom and @napi-rs/canvas on first use, then runs 31 tests.
 
-## Credits
+To try it: keep Vienna, pharmacy and 100 m, press **Plan bench locations**, then choose home 186 to follow one walk rest by rest.
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Code under [MIT](LICENSE). [AI and library disclosures](DISCLOSURES.md) · [Reuse](REUSED.md)
+## How it works
 
-Related work includes the UK Department for Transport’s [Inclusive Mobility](https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf), [research on bench spacing](https://doi.org/10.3390/su17188251) and [Ottawa’s bench programme](https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/).
+- Streets, buildings, existing seats and destinations come from OpenStreetMap. Each is snapped to its nearest street point, and the walk to that point is not counted.
+- A search outward from all destinations, based on Dijkstra's shortest-path method, keeps the most walking distance left at each point. A seat restores the full allowance.
+- A second pass gives each building the smallest number of new benches it would need if a bench could go at any point.
+- The budget planner counts how many buildings each eligible site opens, also tries short chains (some gaps need two or three benches before anything opens), then tries moving benches. It runs in a web worker.
+- Sites within 5 m of a mapped junction with three or more branches are excluded. The bundled maps lack path tags, so sites are restricted to the outer line of three roughly parallel paths with the same street name.
+- Optional shortcuts join mapped lines up to 15 m apart. They are off by default.
+- A street team can record an unsuitable site or a missed seat, which re-runs the plan, and can export a survey CSV.
+
+The app calls residential-looking buildings "homes". Code: [src/bench.js](src/bench.js), [src/sites.js](src/sites.js), [src/scenario.js](src/scenario.js).
+
+## Measured results
+
+| Result | Value | Reproduce |
+|---|---|---|
+| Fewest new benches per point, against trying every combination up to four benches | 0 mismatches over 3,250 points in 250 generated networks | `node bench/check.mjs` |
+| Budget planner against the true best, on small generated networks with a possible gain | 99.68% on average over 148 networks; worst 85.7%; exactly best in 143 | `node bench/check.mjs` |
+| Vienna pharmacies, 100 m, ten benches | 473 → 846 of 1,404 buildings (+373); careful planner +282 | `node bench/real.mjs` |
+| Sum of 12 separate 100 m plans (4 areas × 3 destinations) | Next Bench +2,039; careful planner +1,319; best simple rule +221; one bench at a time +1,993 | `node bench/real.mjs` |
+| At least twice the best simple rule | 11 of 12 cases at 100 m | `node bench/real.mjs` |
+| Beats the careful planner | 11 of 12 cases at 100 m | `node bench/real.mjs` |
+| Simulated unmapped seats (78 added near 311 mapped), same Vienna pharmacy plan | Average gain falls from 373 to 266 over 20 draws | `node bench/real.mjs` |
+| Vienna survey list | Ten sites, all unchecked: [docs/survey.md](docs/survey.md) | `node bench/survey.mjs` |
+
+Totals by walking range, ten benches in each of 12 cases:
+
+| Range | Next Bench | Careful planner |
+|---|---:|---:|
+| 50 m | 546 | 313 |
+| 100 m | 2,039 | 1,319 |
+| 150 m | 2,461 | 1,645 |
+| 200 m | 2,109 | 1,318 |
+
+A building can count once for each destination type, so these totals are not counts of distinct buildings. The simple rules are random, evenly spaced, longest seatless gap and busiest streets. The careful planner knows which streets are reachable and places each bench near the most unreached buildings in a straight line. It was added after the simple rules proved weak. Full rows are in [results/real.json](results/real.json); runs with shortcuts are in [results/inferred.json](results/inferred.json).
+
+## Limits
+
+- No older or disabled person, planner or city has tested it, and no suggested spot has been checked on site.
+- Homes are buildings, guessed from map labels, not counts of people. Hills, busy crossings and bench quality are ignored.
+- Ten-bench plans on real streets are not proven to be the best possible.
+- A suggested point can fall in a traffic lane, and the screening can miss usable sites.
+- A gap missing from the map may not be missing on the street, and a mapped seat may not be usable.
+- Gains vary by area. In Bengaluru, the pharmacy plan at 100 m places 1 of 10 benches and gains 31 buildings.
+- The target of answering a new walking range within 2 seconds has not been measured in a real browser. [results/speed.json](results/speed.json) holds CPU-only timings, which exclude browser layout and paint.
+- Browser layout and touch gestures are unverified. Page tests use jsdom and a CPU canvas.
+
+## What was reused
+
+No earlier code was used. Everything was written for UrbanForge, starting on 25 December 2026. Where [DISCLOSURES.md](DISCLOSURES.md) and [REUSED.md](REUSED.md) speak of a "supplied" or continued project, they mean the Next Bench work from earlier in this same build.
+
+- Data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/), downloaded through the Overpass API. The derived data files keep that licence.
+- Method: the search builds on Dijkstra's shortest-path method (1959).
+- App and server: no third-party runtime dependencies.
+- Tests and illustrations: jsdom, @napi-rs/canvas. Video encoding: FFmpeg, libx264.
+- Narration tooling: Kokoro-82M (Apache 2.0), ONNX Runtime, phonemizer, @pipedog/kokoro, kokoro-js.
+
+Sources and related work: Department for Transport, [Inclusive Mobility](https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf) (UK); Ptak-Wojciechowska et al. (2025) on [bench spacing](https://doi.org/10.3390/su17188251); [Ottawa's bench installation project](https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/).
+
+Code licence: [MIT](LICENSE).
+
+## AI use
+
+Built with Claude agents and OpenAI Codex, directed by the entrant.
+
+- Claude (Anthropic) and OpenAI Codex wrote the code, tests and text.
+- Claude also chose the idea, set the pass marks, wrote the map builder and algorithm, and reviewed and tested the page. Codex built the page from Claude's specification.
+- Codex later added site screening, simulations, field forms, narration tooling, the guided tour and deployment packaging.
+- The entrant directed the agents. No hand coding, field work or independent code review by the entrant is claimed.
+- Spoken narration in the project's media is a synthetic text-to-speech voice (Kokoro or macOS).
+- The product itself uses no AI, trained model or outside service.
+
+## Add another area
+
+With Overpass access:
+
+```sh
+python3 -B data/fetch.py london "London, Walworth" 51.4870 -0.0930
+```
+
+Then add the option to the place selector in `index.html` and restart. New imports keep path tags and restrict sites to footways and pedestrian ways.
