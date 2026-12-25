@@ -20,6 +20,6 @@
 ## Added after the first results
 - The careful planner, because the four simple rules were too weak to be a fair test.
 - "Best single bench each time", to show what the cleverer steps add.
-- No benches on crossings, steps, bridges, in tunnels or where roads meet, after a first plan put one in a junction. All results were rerun.
+- The original junction filter missed points shared with a footway. The revision excludes every node with three or more mapped branches and points within 5 m. Other hazards require field checks.
 - The careful planner first got stuck putting benches side by side. New rule, fixed before rerunning: it ignores homes already within range, in a straight line, of a bench it has placed.
-- Side steps between lines up to 15 m apart. Pavements and roadways are drawn as separate lines, and a seat joined only one of them, which made streets look worse than they are. All results were rerun.
+- Side steps between lines up to 15 m apart are optional. Nearby lines can be separated by barriers. Results were rerun both ways.

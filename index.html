@@ -36,10 +36,16 @@
 <input id="range" type="range" min="50" max="300" step="10" value="100"><span class="ends"></span></label>
 <label>New benches <output id="count"></output>
 <input id="budget" type="range" min="1" max="20" value="10"><span class="ends"></span></label>
-<button id="find" class="primary" disabled>Find the best spots</button>
+<div class="assumptions">
+<label><input type="checkbox" id="links"> Allow inferred shortcuts</label>
+<p id="contrast"></p>
+<p>Gaps up to 15 m may hide walls or railings.</p>
+</div>
+<button id="find" class="primary" disabled>Plan bench locations</button>
 </aside>
 <div class="view">
 <h2 id="summary" aria-live="polite">Loading streets…</h2>
+<p id="sensitivity" role="status" hidden></p>
 <div class="map">
 <canvas tabindex="0" aria-label="Street map. Arrow keys pan, plus and minus zoom. Use the home selector below to inspect walks."></canvas>
 <div class="zoom"><button aria-label="Zoom in">+</button><button aria-label="Zoom out">−</button><button aria-label="Reset map"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2h6m6 0h6v6m0 6v6h-6m-6 0H2v-6"/></svg></button></div>
@@ -48,20 +54,28 @@
 <div class="legend"><span><i></i>Reachable</span><span><i class="empty"></i>Out of reach</span><span><i class="dot"></i>Existing seat</span><span><i class="place"></i><span id="symbol"></span></span><span id="added" hidden><i class="new"></i>Newly reachable</span></div>
 </div></div>
 <div class="inspect"><label for="home">Select a home on the map or choose one here</label><select id="home"></select><span id="walk" role="status"></span></div>
-<section id="plan" hidden><h2>New bench locations</h2><ol></ol><button id="download">Download the list</button><p>Check each spot on site. The map may miss benches.</p></section>
-<section><h2>Does it beat a careful planner?</h2><p id="caption"></p><div id="results"></div></section>
+<div id="review" hidden><span id="reviewText"></span> <button id="clear">Clear observations</button></div>
+<section id="plan" hidden>
+<h2>Street survey list</h2>
+<p>Check each area on foot. A marker may be on a road centreline. Find a level site off the road, measure clear pavement width and slope, and check entrances, crossings and existing seats. No sites have been verified.</p>
+<p>Record a finding to re-plan immediately. Unsuitable sites rule out points within 15 m. An existing seat changes the starting map. Observations last until you change place or reload.</p>
+<ol></ol><button id="download">Download survey CSV</button>
+</section>
+<section><h2>Does it beat a careful planner?</h2><p id="caption"></p>
+<p class="note">The last column shows the same plan’s average gain with extra seats in a simulation. A seat can complete a chain or make a proposal redundant.</p><div id="results"></div></section>
 <section><h2>Try it yourself</h2><p id="rules"></p><div id="grid"></div><p id="score" role="status"></p><button id="best">Show the best</button> <button id="reset">Start over</button></section>
 <section><h2>How it works</h2>
-<p>Real streets from OpenStreetMap become a network of points, at most 10 metres apart. The program walks outwards from every pharmacy, shop or stop and keeps track of how much walking is left. Reaching a seat fills it up again. If it can still reach a home, someone can walk from there. People can step across a narrow street, but cross main roads only where the map shows a way.</p>
-<p>To choose spots, it counts exactly how many homes each possible bench would open, one by one. Some gaps need two or three benches before anything opens, so it tries short chains too. It never puts a bench on a crossing, steps or a bridge, in a tunnel, or where roads meet.</p>
+<p>The map uses streets from OpenStreetMap. Homes, seats and destinations start at their nearest street points. The walk to those points is omitted. The program walks outwards from every pharmacy, shop or stop and keeps track of how much walking is left. Reaching a seat fills it up again. If it can still reach a home, someone can walk from there. By default walks follow mapped lines. Optional shortcuts link nearby lines and count the gap as walking distance. Dashed purple segments on a selected walk need checking.</p>
+<p>To choose spots, it counts exactly how many homes each possible bench would open, one by one. Some gaps need two or three benches before anything opens, so it tries short chains too. The planner excludes points within 5 m of mapped junctions with three or more street or path branches. The original filters for crossings, steps, bridges and tunnels may miss mixed-use points. These are survey areas only.</p>
 <p>The careful planner in the chart can see which streets are reachable, and puts each bench near the most unreached homes in a straight line.</p></section>
 <section><h2>What this can't tell you</h2>
 <ul><li><strong>Whether a bench is really missing.</strong> Volunteers make this map, and it can be out of date. Check each spot on site.</li>
 <li><strong>Whether a walk is easy.</strong> Hills, kerbs, busy crossings and ice are not counted.</li>
 <li><strong>How many people it helps.</strong> It counts buildings that look like homes, not people.</li>
-<li><strong>What older people want.</strong> Nobody who needs these benches has tested it yet.</li></ul></section>
+<li><strong>What older people want.</strong> No older or disabled residents or street teams have tested this tool. Invite them to review the walks before acting.</li></ul></section>
 <section><h2>Sources</h2>
 <ul><li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Open Database Licence.</li>
-<li>Department for Transport (UK). <a href="https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf">Inclusive Mobility</a>. Of disabled people who could walk at all, about 30% could manage no more than 50 metres without stopping. Seats should be no more than 50 metres apart in busy pedestrian areas.</li>
+<li>Department for Transport (UK). <a href="https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf">Inclusive Mobility</a>. Guidance on walking distances and seat spacing.</li>
 <li>Earlier work: Ptak-Wojciechowska and colleagues (2025), <a href="https://doi.org/10.3390/su17188251">an application that analyses benches along streets</a>, and <a href="https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/">Ottawa’s bench programme</a>.</li></ul></section>
+<p><a href="docs/demo.mp4">Watch the local walkthrough</a> · <a href="next-bench.zip" download>Download source</a> · <a href="README.md">Project notes</a> · <a href="DISCLOSURES.md">Credits and limitations</a></p>
 </main></body></html>

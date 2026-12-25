@@ -36,7 +36,8 @@ test('real areas are sound', () => {
     const d = JSON.parse(readFileSync(new URL(`../data/${a}.json`, import.meta.url))), g = load(d)
     assert.ok(g.total > 1000 && d.seats.length > 100); for (let i = 2; i < d.edges.length; i += 3) assert.ok(d.edges[i] >= 1 && d.edges[i] <= 151)
     let last = 0; for (const r of [50, 100, 200, 400]) { const n = opened(reach(g, 'food', r)); assert.ok(n >= last); last = n }
-    assert.equal(opened(reach(g, 'food', 5000)), g.total)
+    // Only the augmented network is a single connected component.
+    assert.equal(opened(reach(load(d, {sideSteps:true}), 'food', 5000)), g.total)
   }
 })
 test('saved results meet the pass marks', () => {

@@ -1,8 +1,8 @@
 // Who can reach a place when they must sit down every `range` metres, and where new benches help most.
 // Lengths inside are whole decimetres, so results never depend on rounding.
 
-export function load(data) {
-  const n = data.xy.length / 2, count = new Int32Array(n + 1), edges = data.links ? data.edges.concat(data.links) : data.edges
+export function load(data, {sideSteps = false, excluded = []} = {}) {
+  const n = data.xy.length / 2, count = new Int32Array(n + 1), edges = sideSteps && data.links ? data.edges.concat(data.links) : data.edges
   for (let i = 0; i < edges.length; i += 3) { count[edges[i] + 1]++; count[edges[i + 1] + 1]++ }
   for (let i = 0; i < n; i++) count[i + 1] += count[i]
   const at = count.slice(), to = new Int32Array(count[n]), len = new Int32Array(count[n])
@@ -11,6 +11,14 @@ export function load(data) {
   for (const [node] of data.homes) homes[node]++
   // Where a bench may stand, and for every other point the nearest place where it may.
   const spot = new Int32Array(n).fill(-1), bad = new Set(data.banned || []), queue = []
+  // Use the same study square as the comparison planners. Outlying
+  // streets remain walkable. Field exclusions cover a 15 m radius.
+  const edge = (data.half ?? Infinity) * 10
+  for (let u = 0; u < n; u++) {
+    const x = data.xy[2*u], y = data.xy[2*u+1]
+    if (Math.max(Math.abs(x), Math.abs(y)) > edge ||
+        excluded.some(v => Math.hypot(x-data.xy[2*v], y-data.xy[2*v+1]) <= 150)) bad.add(u)
+  }
   for (let u = 0; u < n; u++) if (!bad.has(u)) { spot[u] = u; queue.push(u) }
   for (const u of queue) for (let e = count[u]; e < count[u + 1]; e++) if (spot[to[e]] < 0) { spot[to[e]] = spot[u]; queue.push(to[e]) }
   return { n, spot, first: count, to, len, homes, total: data.homes.length, seats: data.seats, places: data.places }
@@ -80,7 +88,7 @@ export function plan(g, kind, range, budget, onStep = () => {}, simple = false) 
   const start = opened(s), picks = []
   const best = (room, skip) => {
     let top = { gain: 0, chain: [] }
-    const look = chain => { const gain = tryChain(s, chain); if (gain * (top.chain.length || 1) > top.gain * chain.length) top = { gain, chain } }
+    const look = chain => { if (chain.some(u => u < 0 || s.fixed[u]) || new Set(chain).size !== chain.length) return; const gain = tryChain(s, chain); if (gain * (top.chain.length || 1) > top.gain * chain.length) top = { gain, chain } }
     for (let u = 0; u < g.n; u++) if (s.left[u] >= 0 && s.left[u] < s.R && g.spot[u] === u) look([u])
     if (room > 1 && !simple) { const { last } = fewest(s, Math.min(room, 4)), seen = new Set(); for (let u = 0; u < g.n; u++) if (g.homes[u] && last[u] && last[u].size > 1 && !seen.has(last[u])) { seen.add(last[u]); look(benches(last[u]).map(v => g.spot[v])) } }
     return top

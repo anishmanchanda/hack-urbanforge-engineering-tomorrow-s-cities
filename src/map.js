@@ -61,7 +61,7 @@ export function streetMap(canvas, select) {
       ctx.strokeRect(-r,-r,r*2,r*2)
       ctx.restore()
     }
-    for(const u of d.seats)circle(point(u),2.4,ink,'white',1)
+    for(const u of s.g.seats)circle(point(u),2.4,ink,'white',1)
     ctx.textAlign='center'
     ctx.textBaseline='middle'
     if(walk){
@@ -69,6 +69,15 @@ export function streetMap(canvas, select) {
       for(const u of walk.nodes)path.lineTo(...point(u))
       stroke(path,'white',9)
       stroke(path,ink,5)
+      for(const [a,b] of walk.gaps){
+        const gap=new Path2D()
+        gap.moveTo(...point(a))
+        gap.lineTo(...point(b))
+        stroke(gap,'white',8)
+        ctx.setLineDash([4,3])
+        stroke(gap,'#8c27bc',6)
+        ctx.setLineDash([])
+      }
       for(const {to} of walk.stretches)circle(point(to),6,'white',ink,3)
     }
     ctx.font='bold 16px system-ui'

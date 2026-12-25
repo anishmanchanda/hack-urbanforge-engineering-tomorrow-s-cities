@@ -1,4 +1,5 @@
 import {load,reach,opened,fewest,plan} from './bench.js'
+import {trials} from './scenario.js'
 import {route} from './route.js'
 import {streetMap} from './map.js'
 
@@ -11,7 +12,29 @@ const homes=n=>number(n)+' home'+(n===1?'':'s')
 const benches=n=>n===1?'bench':'benches'
 const json=async url=>(await fetch(url)).json()
 const updateMap=streetMap(document.querySelector('canvas'),inspect)
-let data,g,model,worker,request=0,needs
+let data,g,model,worker,request=0,needs,networks,linkPairs
+const shortcuts=$('links'), observations=new Map()
+function rebuild(){
+  const excluded=[], seats=[...data.seats]
+  for(const [u,reason] of observations){
+    if(reason==='Existing seat')seats.push(u)
+    else excluded.push(u)
+  }
+  const snapshot={...data,seats}
+  networks=[false,true].map(sideSteps=>load(snapshot,{sideSteps,excluded}))
+  $('review').hidden=!observations.size
+  $('reviewText').textContent=Array.from(observations,([u,reason])=>street(u)+' — '+reason).join(' · ')
+}
+$('clear').onclick=()=>{
+  observations.clear()
+  rebuild()
+  refresh()
+  find.click()
+}
+shortcuts.onchange=()=>{
+  refresh()
+  comparison()
+}
 const street=u=>data.streets[data.street[u]]||'Unnamed street'
 const xy=u=>data.xy.slice(u*2,u*2+2)
 $('defaultRange').textContent=initial
@@ -23,12 +46,16 @@ for(const slider of [range,budget]){
 function cancel(){
   worker?.terminate()
   worker=null
-  find.textContent='Find the best spots'
+  find.textContent='Plan bench locations'
   find.disabled=!data
   $('plan').hidden=true
+  $('sensitivity').hidden=true
 }
 async function loadArea(){
   const id=++request
+  observations.clear()
+  $('review').hidden=true
+  $('contrast').textContent=''
   data=model=null
   cancel()
   home.disabled=true
@@ -40,7 +67,12 @@ async function loadArea(){
     const result=await json('data/'+area.value+'.json')
     if(id!==request)return
     data=result
-    g=load(data)
+    rebuild()
+    linkPairs=new Set()
+    for(let i=0;i<(data.links?.length||0);i+=3){
+      const a=data.links[i],b=data.links[i+1]
+      linkPairs.add(Math.min(a,b)*networks[0].n+Math.max(a,b))
+    }
     home.add(new Option('Choose a home',-1))
     data.homes.forEach(([u],i)=>home.add(new Option((i+1)+' · '+street(u),i)))
     home.disabled=false
@@ -51,14 +83,17 @@ async function loadArea(){
     console.error(error)
   }
 }
-function refresh(rows=null){
+function refresh(rows=null, sensitivity){
   if(!Array.isArray(rows))rows=null
   cancel()
   $('distance').value=range.value+' m'
   $('count').value=budget.value
   range.setAttribute('aria-valuetext',range.value+' metres')
   if(!data)return
-  const k=kind.value,base=reach(g,k,+range.value)
+  const k=kind.value, states=networks.map(graph=>reach(graph,k,+range.value))
+  const base=states[Number(shortcuts.checked)]
+  g=base.g
+  $('contrast').textContent=number(opened(states[0]))+' homes on mapped paths · '+number(opened(states[1]))+' with shortcuts'
   const state=rows?reach(g,k,+range.value,rows.map(r=>r.at)):base
   const before=opened(base),after=opened(state),pct=n=>Math.round(n*100/g.total)+'%'
   const [title,glyph]=types[k]
@@ -70,8 +105,15 @@ function refresh(rows=null){
     '<strong>'+number(before)+'</strong> of '+homes(g.total)+' can reach '+kind.selectedOptions[0].text+' <strong>('+pct(before)+')</strong>.'
   model={data,base,state,kind:k,glyph,rows:rows||[],highlight:-1}
   needs=null
-  inspect(rows?+home.value:-1,false)
-  if(rows)list(rows)
+  inspect(rows?-1:+home.value,false)
+  if(rows)document.querySelector('[aria-label="Reset map"]').click()
+  if(rows){
+    list(rows)
+    $('sensitivity').hidden=false
+    $('sensitivity').textContent=rows.length?
+      'Missing seats simulation · With '+number(sensitivity.count)+' extra seats (about 25% more), the same plan opens '+homes(sensitivity.gain)+' on average across '+sensitivity.trials+' random maps.':
+      'No additional homes found. Try a different budget or walking range.'
+  }
 }
 function inspect(index,focus=true){
   if(!model)return
@@ -89,6 +131,12 @@ function inspect(index,focus=true){
     const name=g.places.find(([type,v])=>type===k&&v===end)[2]||types[k][0]
     walk.textContent='Home → '+path.stretches.map(({metres},i)=>Math.round(metres)+' m → '+(i===path.stretches.length-1?name:'rest')).join(' → ')
     if(!path.stretches.length)walk.textContent='Already at '+name+'.'
+    path.gaps=[]
+    if(shortcuts.checked)for(let i=1;i<path.nodes.length;i++){
+      const a=path.nodes[i-1],b=path.nodes[i]
+      if(linkPairs.has(Math.min(a,b)*g.n+Math.max(a,b)))path.gaps.push([a,b])
+    }
+    if(path.gaps.length)walk.textContent+=' · Verify '+path.gaps.length+' inferred shortcut'+(path.gaps.length===1?'':'s')+' (purple dashes).'
   }else{
     needs??=fewest(state).need
     const n=needs[u]
@@ -106,7 +154,7 @@ find.onclick=()=>{
   find.textContent='Planning…'
   task.onmessage=({data:message})=>{
     if(worker!==task)return
-    if(message.rows)refresh(message.rows)
+    if(message.rows)refresh(message.rows,message.sensitivity)
     else find.textContent='Planning '+message.progress+' / '+budget.value
   }
   task.onerror=()=>{cancel();find.textContent='Try planning again'}
@@ -116,11 +164,18 @@ function list(rows){
   const ol=document.querySelector('ol')
   ol.replaceChildren()
   $('plan').hidden=!rows.length
-  const csv=['number,street,latitude,longitude,homes opened']
-  rows.forEach(({at,opens},i)=>{
+  const csv=['number,street,latitude,longitude,homes opened,clear pavement width (m),slope (%),off road,obstructions,existing seat,review status,destination,range (m),inferred links']
+  const csvRow=(at,index,opens,status)=>{
     const [x,y]=xy(at)
     const lat=(data.lat+y/10/110574).toFixed(7)
     const lon=(data.lon+x/10/(111320*Math.cos(data.lat*Math.PI/180))).toFixed(7)
+    const safeName=street(at).replace(/^[=+@-]/,"'$&").replaceAll('"','""')
+    csv.push([index,'"'+safeName+'"',lat,lon,opens,'','','','','',status,kind.value,range.value,shortcuts.checked].join(','))
+    return {lat,lon}
+  }
+  rows.forEach(({at,opens},i)=>{
+    const [x,y]=xy(at)
+    const {lat,lon}=csvRow(at,i+1,opens,'Needs site check')
     const li=document.createElement('li'),button=document.createElement('button'),a=document.createElement('a')
     const next=rows.findIndex((r,j)=>j>i&&r.opens)
     button.textContent=(i+1)+'. '+street(at)+', '+(opens||next<0?'opens '+homes(opens):'needed for bench '+(next+1))
@@ -135,10 +190,22 @@ function list(rows){
     a.target='_blank'
     a.rel='noopener'
     a.textContent='Check on the map'
-    li.append(button,a)
+    const review=document.createElement('select')
+    review.setAttribute('aria-label','Record finding for survey area '+(i+1)+' and re-plan')
+    review.add(new Option('Record finding…',''))
+    for(const reason of ['Existing seat','Too narrow','Steep slope','No space off road','Blocked access','Other exclusion'])
+      review.add(new Option(reason,reason))
+    review.onchange=()=>{
+      if(!review.value)return
+      observations.set(at,review.value)
+      rebuild()
+      refresh()
+      find.click()
+    }
+    li.append(button,a,review)
     ol.append(li)
-    csv.push([i+1,'"'+street(at).replaceAll('"','""')+'"',lat,lon,opens].join(','))
   })
+  for(const [u,reason] of observations)csvRow(u,'','',reason)
   $('download').onclick=()=>{
     const a=document.createElement('a')
     a.download=area.value+'-benches.csv'
@@ -148,9 +215,11 @@ function list(rows){
   }
 }
 async function comparison(){
-  const {budget,totals,rows}=await json('results/real.json')
+  const inferred=shortcuts.checked
+  const {budget,totals,rows}=await json(inferred?'results/inferred.json':'results/real.json')
+  if(inferred!==shortcuts.checked)return
   const cases=rows.filter(r=>r.range===initial)
-  $('caption').textContent='Homes opened by '+budget+' benches across '+cases.length+' cases. The best simple rule is the highest total among random, evenly spaced, longest gap and busiest street placements.'
+  $('caption').textContent='Benchmark '+(inferred?'with inferred shortcuts':'on mapped paths only')+'. Each distance adds up '+cases.length+' separate plans with a budget of '+budget+' benches each. A building may count for multiple destinations. The benchmark ignores local observations. Best simple is the highest total for random, evenly spaced, longest gap or busiest street placement.'
   const max=Math.max(...totals.map(r=>r.tool))
   const chart=document.createElement('div')
   for(const r of totals){
@@ -158,8 +227,9 @@ async function comparison(){
     chart.innerHTML+='<b>'+r.range+' m</b><div class="group">'+bars.map(([title,n])=>'<div class="bar">'+title+'<div style="width:'+100*n/max+'%"></div>'+number(n)+'</div>').join('')+'</div>'
   }
   const table=document.createElement('table')
-  table.innerHTML='<thead><tr><th>At '+initial+' m</th><th>Before</th><th>After</th></tr></thead><tbody>'+cases.map(r=>'<tr><td>'+area.querySelector('[value='+r.area+']').text+' · '+types[r.kind][0]+'</td><td>'+r.beforePercent+'%</td><td>'+r.afterPercent+'%</td></tr>').join('')+'</tbody>'
-  $('results').append(chart,table)
+  table.innerHTML='<thead><tr><th>At '+initial+' m</th><th>Before</th><th>After</th><th>Gain</th><th>Gain with<br>+25% seats</th></tr></thead><tbody>'+cases.map(r=>'<tr><td>'+area.querySelector('[value='+r.area+']').text+' · '+types[r.kind][0]+'</td><td>'+r.beforePercent+'%</td><td>'+r.afterPercent+'%</td><td>'+number(r.tool)+'</td><td>'+number(r.ifQuarterMoreSeatsExist)+'</td></tr>').join('')+'</tbody>'
+  table.setAttribute('aria-label','Gain in homes with mapped seats and with 25% more seats over '+trials+' simulations')
+  $('results').replaceChildren(chart,table)
 }
 function puzzle(){
   const side=5,limit=3,block=initial/2,grid=$('grid')
@@ -181,7 +251,7 @@ function puzzle(){
     grid.append(button)
   }
   const graph=load(town),start=opened(reach(graph,'food',initial))
-  $('rules').textContent='Place '+limit+' benches to help more homes reach the shop. Each block is '+block+' m. Walk up to '+initial+' m between rests. Filled squares can reach the shop. Select a bench again to remove it.'
+  $('rules').textContent='Sample grid. Place '+limit+' benches to help more homes reach the shop. Each block is '+block+' m. Walk up to '+initial+' m between rests. Filled squares can reach the shop. Select a bench again to remove it.'
   function render(){
     const state=reach(graph,'food',initial,picks)
     Array.from(grid.children).forEach((b,i)=>{

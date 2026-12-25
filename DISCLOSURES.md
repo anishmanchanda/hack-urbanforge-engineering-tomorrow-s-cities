@@ -15,3 +15,9 @@
 **Not tested.** No older or disabled person, planner or city has tested this. No suggested spot has been checked on site.
 
 **Licence.** Code: MIT, see `LICENSE`. Map data: ODbL 1.0.
+
+## Fix round
+
+OpenAI Codex continued the supplied checkout and wrote the corrective code, tests, documentation and captioned video generator. The earlier authorship description above comes from the supplied project notes. No manual coding, independent user review or field testing by the entrant is asserted.
+
+The page and Python server have no third-party runtime packages. The automated page check and presentation generator use jsdom and @napi-rs/canvas. The video uses FFmpeg with libx264. The simulated seats and puzzle are generated examples. The local archive and walkthrough have no public hosting. See [reuse notes](REUSED.md).

@@ -1,93 +1,84 @@
 # Next Bench
 
-**For someone who must sit every 100 metres, a missing bench is a wall.**
+**Where would another place to rest put a pharmacy, shop or stop within reach?**
 
-Many people can only walk a short way before they need to rest. Britain's [guide to accessible streets](https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf) reports that, of disabled people who could walk at all, about 30% could manage no more than 50 metres without stopping. It says seats should be no more than 50 metres apart in busy pedestrian areas.
+[Open the local demo](http://localhost:8000/) · [Watch the 90-second walkthrough](docs/demo.mp4) · [Download the source from the running demo](http://localhost:8000/next-bench.zip) · [Read the code](src/bench.js)
 
-Next Bench shows which homes can't reach a pharmacy, a food shop or a stop with a seat at least every so many metres. Then it works out where a few new benches would open up the most homes.
+![Modelled reach and ten proposed survey areas in Vienna](docs/plan.jpg)
 
-![Homes in Vienna that can and cannot reach a pharmacy, with ten suggested benches](docs/plan.jpg)
+## Run from a clean checkout
 
-Demo: [[DEMO]] · Video: [[VIDEO]]
+Use Python 3.9 or newer. From the project directory run
 
-## Run it
-
-You need Python 3 to serve the page, and Node 20 or newer for the tests. There is nothing to install.
-
-```bash
-PORT=8000 sh run.sh   # then open http://127.0.0.1:8000
-sh test.sh
+```sh
+./run.sh
 ```
 
-To add another place, give its name and the centre of the square:
+Open http://localhost:8000/ or set a different port with `PORT=11380 ./run.sh` and open http://localhost:11380/. The links above use the default port. The page footer uses the current port. Stop the server with Ctrl+C.
 
-```bash
-python3 data/fetch.py london "London, Walworth" 51.4870 -0.0930
+The server, map data, planner, chart, puzzle and video work offline. No model, account, key or runtime packages are needed. Site links to OpenStreetMap, external references and optional new map downloads need internet access. There is no public deployment or remote repository link in this checkout.
+
+For tests install Node.js 20 or newer with npm, then run
+
+```sh
+./test.sh
 ```
 
-Then add it to the list of places in `src/app.js`.
+The first run installs the test dependencies from the npm registry into `node_modules`, with caches there too. Subsequent runs reuse them offline. The page test runs the actual page modules in jsdom with a CPU canvas and worker thread. It covers home inspection, changing assumptions, chart results, planning, site reports, CSV export, changing places and the puzzle. It does not verify browser layout or touch gestures. Set `LOCAL_DEMO_PORT` to the running server's port to read the page and JSON over localhost during the test.
 
-## What we found
+## Try the Vienna example
 
-In Vienna's Josefstadt and Neubau, someone who must sit every 100 metres can reach a pharmacy from 51% of homes. **Ten well-placed benches would raise that to 74%.**
+1. Leave **Vienna**, **pharmacy** and **100 m** selected. Pick home **783**. It is out of reach. Move the slider to **200 m** to see a walk. Return to **100 m**.
+2. Toggle **Allow inferred shortcuts**. The baseline changes from **473 to 714** buildings. Nearby parallel lines might represent the same pavement, or a wall may separate them. Turn shortcuts off again.
+3. Reset the map with the button under the zoom controls. Select **Plan bench locations** with a budget of **10**. The model goes from **473 to 853 of 1,404 buildings** (33.7% to 60.8%). Select home 783 to inspect its rests. Orange diamonds identify newly served homes.
+4. Check the simulation below the result. If the map missed a quarter as many seats as it recorded, the same plan gains **301** buildings on average, down from **380**. With shortcuts enabled the corresponding gain changes from **330 to 172**.
+5. Choose a survey row to zoom in. Record an existing seat or flag a slope, narrow pavement or lack of off-road space to re-plan. These are temporary inputs for exploring a scenario. Download the CSV before changing neighbourhoods or reloading. The chart always uses the supplied maps without these observations.
 
-We tried 10 benches in four neighbourhoods, for three kinds of place, and added up the homes opened:
+## What the comparison means
 
-| Must sit every | Next Bench | Best single bench each time | A careful planner | Best simple rule |
-|---|---|---|---|---|
-| 50 m | 1,507 | 1,395 | 945 | 54 |
-| 100 m | 3,884 | 3,767 | 2,760 | 226 |
-| 150 m | 4,250 | 4,240 | 3,084 | 1,116 |
-| 200 m | 4,327 | 4,324 | 3,157 | 1,328 |
+Each row sums **12 separate plans**, one for each of four neighbourhoods and three destinations. Each has its own budget of up to 10 new benches. At 100 m each plan used all 10. A building can count for multiple destinations. These totals are neither unique households nor the effect of one citywide installation.
 
-- The **careful planner** can see which streets are already reachable. Each time, it puts a bench on the reachable spot with the most unserved homes nearby in a straight line. We added it after seeing how weak the simple rules were. Next Bench opened 37% to 59% more homes in total, and more in all 48 comparisons.
-- The **simple rules** are random spots, an even spread, the middle of the longest gaps, and the busiest walking routes.
-- **Best single bench each time** is our own method without its two extra steps, planning chains of benches and moving benches at the end. Those steps add 8% at 50 metres, 3% at 100 metres and almost nothing beyond that. Most of the gain comes from counting exactly which homes a bench opens.
+| Range | Next Bench | Single sites only | Careful planner | Best simple rule | Same Next Bench plan with simulated extra seats |
+|---|---:|---:|---:|---:|---:|
+| 50 m | 1,150 | 1,071 | 708 | 56 | 1,154 |
+| 100 m | 3,466 | 3,297 | 2,344 | 167 | 3,246 |
+| 150 m | 4,585 | 4,514 | 3,398 | 1,078 | 3,828 |
+| 200 m | 4,333 | 4,233 | 3,047 | 1,298 | 3,611 |
 
-Results are in [`results/real.json`](results/real.json). A home may be counted once for each kind of place.
+These are modelled gains on [mapped paths](results/real.json). [With inferred shortcuts](results/inferred.json), the 100 m comparison is 3,732 versus 2,696. The careful planner wins the Bengaluru transit case in that mode, 464 to 400.
 
-## How it works
+- The **careful planner** updates reach after each placement. It chooses a reachable site near the most unserved homes by straight-line distance, ignoring homes already close to its picks. It was added after the simple rules proved weak.
+- **Single sites only** removes chains and final moves. Most of the gain comes from counting homes along the network. The **best simple rule** uses the highest total among random placement, a grid, long gaps and busy routes.
+- **Missing seats** uses 20 repeatable simulations. Each adds 25% of the existing seat count, rounded, to distinct unoccupied network points including the surrounding area. The original plan stays fixed. Each gain uses that draw's new baseline. Totals sum rounded case averages. Extra seats can make a proposed bench redundant or complete a chain. This stress test does not estimate actual map completeness.
 
-**The map.** Streets and paths from OpenStreetMap become a network of points at most 10 metres apart. Seats, places and homes are attached to the nearest street. Pavements and roadways are often drawn as separate lines, so people can step across between lines up to 15 metres apart, with those metres counted. Main roads can only be crossed where the map shows a way.
+## Engineering and limits
 
-**Who can get there.** Starting from every pharmacy, the program walks outwards and keeps track of how much walking is left. Reaching a seat fills it up again. Any point it can still reach is a point someone could walk from.
+OpenStreetMap lines become connected points. The model attaches each residential building, seat and destination to a nearby street point. It omits the distance to that point. Residential tags are imperfect proxies for homes. Mapped paths can include roads and steps, and disconnected sections can remain when shortcuts are off. Optional links span up to 15 m and count toward the range. Selected walks mark inferred gaps in purple. The network has no wall or railing inventory.
 
-**The fewest benches a home needs.** For each point it keeps two numbers: new benches used, and walking left. Fewer benches always wins, because a person with one bench in hand can place it where they stand and start fresh. That makes one pass enough to get the exact answer for every point. This count lets a bench stand anywhere. With the places we rule out, a home may need more.
+A search starts at all destinations of the chosen type. At each point it keeps the greatest distance still walkable. A seat restores the full allowance. To find a lower bound on the extra seats a home needs, the search processes successive bench counts. At a given point a path using fewer benches can always spend one there to restore its range. This argument assumes any node can hold a seat. Actual restrictions can require more.
 
-**Spending a budget.** One bench may open nothing if a gap needs two. So at each step the program compares every single spot with short chains of benches, and takes the one that opens the most homes per bench. At the end it tries moving each bench to a better spot. It never puts one on a crossing, steps or a bridge, in a tunnel, or where roads meet.
+The planner scores individual sites and chains of up to four, choosing the largest gain per bench and then trying relocations. Global optimality on real streets is unknown. The planner and comparators use the same study square. The surrounding network remains available for walks.
 
-## Tests
+**Treat every marker as an area to survey.** The archived maps omit original way tags. They keep the original exclusions and now also exclude every point within 5 m of a node with at least three mapped street or path branches, even where a footway meets a road. Inferred links do not count as branches. Crossings, bridges, tunnels, steps or unmapped junctions can still be missed. New imports additionally require a point classified solely as a pedestrian way by the builder.
 
-We set the pass marks before writing any code. The full plan is in [docs/PLAN.md](docs/PLAN.md).
+A marker can lie on a road centreline. The model cannot infer clear pavement width, slope, kerbs, ownership or safe crossing conditions. Check an off-road position, entrances, circulation space, grade and the actual walking gaps with residents and street staff. A reported obstruction excludes a 15 m radius from placement. It does not remove walkable edges. No site has been checked, and no older or disabled residents or street teams have tested the prototype.
 
-| Pass mark | Result |
-|---|---|
-| The fewest benches match trying every combination, on at least 200 small networks | Pass. All 3,250 points in 250 networks |
-| Plans reach at least 90% of the best possible on average | Pass. 99.7% on average over 148 small networks with 1 to 3 benches, 86% at worst. Ten-bench plans on real streets are not proven to be the best |
-| Ten benches open at least twice as many homes as the best simple rule | Pass in total at every distance, and in 47 of 48 cases. Against the tougher careful planner it is 1.4 times at 100 m |
-| A new distance shows in under 2 seconds in the browser | Pass. About 0.02 seconds. A plan for 10 benches took 0.6 to 3.9 seconds ([results/speed.json](results/speed.json)) |
+## Reproduce the evidence
 
-`node bench/check.mjs` takes a second and `node bench/real.mjs` takes about a minute.
+```sh
+python3 -B data/fetch.py --recheck
+node bench/check.mjs
+node bench/real.mjs
+```
 
-**What if the map misses some benches?** We added a quarter more seats at random and scored the same plans again. At 100 metres they still opened 3,444 homes instead of 3,884.
+The first command applies the junction filter to the supplied snapshots offline. The comparison writes both result sets with selected point IDs so the tests can independently score them. To regenerate the captioned video, stills and CPU drawing times after installing the test dependencies, run `node bench/demo.mjs` with FFmpeg and libx264 available. The illustrations use the actual map renderer and recomposed captions. They are not browser screenshots.
 
-**What we got wrong first.** Our first maps joined each seat to one line only, so a bench on the pavement didn't help someone on the roadway beside it. That made Vienna look much worse than it is: 34% instead of 51%. Our first careful planner also got stuck putting benches side by side, which made us look twice as good as it. We fixed both and reran everything.
+[Small-network checks](results/checks.json) matched exhaustive enumeration through four benches on all 3,250 points in 250 generated networks. On 148 generated cases with a positive attainable gain and budgets of one to three benches, the plans averaged 99.68% of the optimal gain, with a worst case of 85.7%. The mapped-path planner beat twice the best simple total at every tested range and met that threshold in 46 of 48 individual cases. [CPU measurements](results/speed.json) exclude page layout. The browser speed target in the [original plan](docs/PLAN.md) has not been reverified.
 
-## What it can't tell you
-
-- **Whether a bench is really missing.** OpenStreetMap is made by volunteers, and coverage varies. Check each spot on site.
-- **Whether a walk is easy.** It ignores hills, steps, kerbs, busy crossings, ice and the state of the bench.
-- **How many people live there.** It counts buildings, and guesses which are homes from their map labels.
-- **Whether a bench fits.** Pavement width, entrances, trees and ownership all matter.
-- **What older people want.** Nobody who needs these benches has tested it yet.
-
-## Earlier work
-
-- [Ptak-Wojciechowska and colleagues (2025)](https://doi.org/10.3390/su17188251) built an application that analyses where benches are and how they are spaced along streets.
-- [Ottawa](https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/) mapped places older people go, chose likely bench spots, checked them with a focus group of older residents and installed 34 benches.
-
-We add a direct link from each bench to the homes it opens, for a walking distance you choose.
+To add another neighbourhood outside the offline demo, run `python3 data/fetch.py london "London, Walworth" 51.4870 -0.0930` with Overpass access. Add the option to the place selector in `index.html` and restart the server. The benchmark remains scoped to its original four areas.
 
 ## Credits
 
-Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database Licence. Claude and OpenAI Codex wrote the code. See [DISCLOSURES.md](DISCLOSURES.md). The code has an MIT licence.
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The code uses the MIT licence. [Disclosures](DISCLOSURES.md) and [reuse notes](REUSED.md) cover AI-assisted development and dependencies.
+
+Related work includes the UK Department for Transport’s [Inclusive Mobility](https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf), [research on bench spacing](https://doi.org/10.3390/su17188251) and [Ottawa’s bench installation programme](https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/).

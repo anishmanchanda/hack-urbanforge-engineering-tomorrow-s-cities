@@ -91,3 +91,24 @@ li button{display:block;width:100%;padding:8px 0}
 li a{display:inline-block}
 }
 button:disabled { opacity: .5; cursor: default }
+.assumptions{border-top:1px solid var(--line);padding-top:14px}
+.assumptions label{display:flex;align-items:center;gap:9px;font-size:16px;min-height:36px}
+.assumptions input{width:21px;height:21px;min-height:0;flex:none}
+.assumptions p,.note,#sensitivity,#review{font-size:16px;line-height:1.4}
+.assumptions p{margin-top:5px;color:#4e5e56}
+#contrast{color:var(--green);font-weight:650}
+#sensitivity{margin:-6px 22px 16px;background:#fff0dd;border-left:4px solid #de732c;padding:9px 13px}
+#review{padding:12px 16px;background:#dfefe3;margin-bottom:18px}
+#review button{margin:6px}
+#plan select{width:215px;font-size:16px;margin:4px 0}
+#plan ol li a{font-size:16px}
+#results{gap:3%;grid-template-columns:0.85fr 1.15fr}
+th,td{padding:7px 5px}
+th{vertical-align:bottom}
+ul li{display:list-item;padding-block:10px}
+@media(max-width:760px){
+#plan select{width:100%}
+#sensitivity{margin-inline:14px}
+table{font-size:14px}
+td,th{padding:8px 2px;overflow-wrap:anywhere}
+}

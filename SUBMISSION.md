@@ -1,63 +1,41 @@
-# Submission text
+# Next Bench
 
-## Project title
-Next Bench
+**UrbanForge · Accessibility**
 
-## Tagline
-For someone who must sit every 100 metres, a missing bench is a wall.
+For someone who needs to rest every 100 metres, a missing bench can cut off a pharmacy.
 
-## Track
-Accessibility
+[Local demo](http://localhost:8000/) · [Project source ZIP](http://localhost:8000/next-bench.zip) · [Source files](./) · [Captioned video](docs/demo.mp4) · [Setup](README.md)
 
-## Links
-- Project link: [[DEMO]]
-- Code: [[REPO]]
-- Video: [[VIDEO]]
+The demo and ZIP links work after starting `./run.sh` locally on the default port. Public hosting and a public repository are pending.
 
-## Project description
+## A walk with a place to rest
 
-**Problem.** Many people can only walk a short way before they need to rest. A UK government guide reports that, of disabled people who could walk at all, about 30% could manage no more than 50 metres without stopping. For them, one long stretch without a seat cuts off the pharmacy, the shops or the bus. Step-free maps don't show it.
+Choose a neighbourhood, a destination and a distance between rests. Next Bench shows which residential buildings have a route. Select a home to follow each stretch, then give the planner a bench budget. Each suggested area has a map link and an estimate of the additional buildings served in that installation order.
 
-**Solution.** Next Bench shows which homes can't reach a pharmacy, food shop or stop with a seat at least every so many metres. Give it a number of new benches and it finds where they open up the most homes, then lists them in order with a map link for each.
+In the Vienna example at 100 m, 473 of 1,404 buildings have a mapped walk to a pharmacy. Ten proposed benches raise the modelled count to 853. An existing seat missing from the map might change that result. In 20 simulations with 25% more seats, the same plan gains 301 buildings on average, down from 380.
 
-**Impact.** In part of Vienna, someone who must sit every 100 metres can reach a pharmacy from 51% of homes. Ten well-placed benches would raise that to 74%. Cities already do this by hand: Ottawa mapped likely spots, checked them with older residents and installed 34 benches.
+## Engineering
 
-## Technical explanation
-- **Map:** OpenStreetMap streets become a network of points at most 10 metres apart, with seats, places and homes attached.
-- **Reach:** a search spreads out from every pharmacy, keeping track of the walking left. A seat fills it up again.
-- **Fewest benches for each home:** each point keeps two numbers, new benches used and walking left. Fewer benches always wins, because a person with a bench in hand can place it where they stand. So one pass gives the exact answer when a bench can stand anywhere. It matched trying every combination on all 3,250 points of 250 small networks.
-- **Spending a budget:** each step compares every single spot with short chains of benches and takes the most homes per bench. On small networks with up to 3 benches, the plans averaged 99.7% of the best possible.
-- **Page:** plain JavaScript with no packages. Planning runs in a web worker.
+The browser runs a search based on Dijkstra’s method from all destinations. Reaching a seat restores the distance allowance. A layered search also computes the fewest extra benches under unrestricted placement. It matched exhaustive checks through four benches on 3,250 points in 250 generated networks. The budget planner tests sites, short chains and relocations in a web worker. It averaged 99.68% of the optimal gain in 148 small generated cases. The larger plans have no optimality guarantee.
 
-Over 12 real cases at 100 metres, ten benches from Next Bench opened 3,884 homes. A careful planner who extends the reachable streets step by step opened 2,760. Counting exactly which homes each bench opens gives most of that gain. Planning chains and moving benches at the end add 3%.
+At 100 m, **3,466** gains for Next Bench and **2,344** for a careful planner each sum **12 separate ten-bench plans** across four neighbourhoods and three destination types. One building may count for several destinations. The careful planner updates reach but estimates nearby demand in a straight line. Scoring individual sites along the walking network already yields 3,297 gains. [See all comparisons](results/real.json).
 
-**AI tools:** Claude (Anthropic) and OpenAI Codex wrote the code, tests and text. The product itself uses no AI. **Earlier work:** Ptak-Wojciechowska et al. (2025) built an application that analyses bench spacing. We add which homes each bench opens. **Data:** © OpenStreetMap contributors, ODbL.
+## What changed during development
+
+The simple placement rules were weak, so the project added the careful planner. A junction rule also let footways override road exclusions. The revised filter blocks all mapped branch points and a 5 m buffer. The same study boundary now applies to both planners.
+
+Pavements and roads may be mapped separately. Allowing inferred links up to 15 m apart takes Vienna's starting count from 473 to 714, but walls may block the links. The default follows mapped paths. With shortcuts enabled, the ten-bench gain of 330 falls to 172 in the extra-seat simulation. [See the alternate results](results/inferred.json).
 
 ## Visual demonstration
-- docs/plan.jpg: ten suggested benches in Vienna
-- docs/home.jpg: one home's walk, seat by seat
-- docs/compare.jpg: against a careful planner
-- docs/list.jpg: the list for a street team
-- docs/mobile.jpg: on a phone
 
-## Development process
+[Plan](docs/plan.jpg) · [A walk](docs/home.jpg) · [Comparison](docs/compare.jpg) · [Survey list](docs/list.jpg) · [Portrait map](docs/mobile.jpg)
 
-**Challenges.** A single bench often opens nothing, because the gap needs two or three. So the program also considers short chains. Our first version also put a bench in the middle of a junction, so we now rule out crossings, steps, bridges and tunnels.
+The video and stills use the application's map renderer with captions. Try home 783 at 100 m and 200 m, then return to 100 m and plan ten benches.
 
-**Accomplishments.** We set pass marks before writing code. The first result looked too good: about 20 times better than the best simple rule. We didn't trust it and built a much tougher rival. Then we found that our rival got stuck, and that our map treated the two sides of a pavement as separate streets. After fixing both, the honest answer is 1.4 times.
+## Field review still needed
 
-**Lessons learned.** In our tests, spreading benches evenly helped very few people. What matters is joining up the gaps.
+The map estimates residential buildings, omits many physical barriers and may place markers on road centrelines. Width and slope need measurement on site. The survey CSV includes these checks. Finding an existing seat or excluding an unsuitable area updates the plan. No older or disabled residents or street teams have tested the tool. No site has been verified. A next step is to walk the proposed routes with residents and compare the model with their experience.
 
-**Future improvements.** Hills and crossings, better counts of people instead of buildings, and testing with older residents and a city's street team.
+## Credits
 
-**Limits.** The map may miss benches, so each spot needs checking on site.
-
-## Video script (about 90 seconds)
-1. **0:00** Show the Vienna map. Say: "Imagine you have to sit down every 100 metres. This is where you can still get to a pharmacy: 51% of homes."
-2. **0:14** Click a hollow home. Say: "This home can't get there. There aren't enough places to rest on the way."
-3. **0:26** Move the walking slider to 200 metres and back to 100. Say: "The streets don't change. The seats decide."
-4. **0:38** Press **Find the best spots**. Say: "Ten new benches would open 330 more homes, and take it to 74%."
-5. **0:52** Scroll to the list. Say: "Each one has a street, the homes it opens, and a map link to check it."
-6. **1:02** Scroll to the chart. Say: "We compared it with a careful planner. With the same ten benches, Next Bench opened about 40% more homes."
-7. **1:14** Try the puzzle. Say: "Try to beat it yourself."
-8. **1:22** Say: "The map can miss benches, so check on site. But the next bench can go where it opens the most doors."
+Claude (Anthropic) and OpenAI Codex wrote code, tests and text. The product runs without AI or an online service. Street data © OpenStreetMap contributors, ODbL 1.0. Related work includes research on bench spacing, Ottawa’s bench programme and the UK’s Inclusive Mobility guidance. See [sources](README.md#credits) and [disclosures](DISCLOSURES.md).

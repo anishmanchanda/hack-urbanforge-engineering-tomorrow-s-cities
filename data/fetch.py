@@ -124,8 +124,9 @@ def build(name, label, lat, lon):
         d, v = min(((math.dist(pts[u], pts[v]), v) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for v in grid[gx + dx, gy + dy]), default=(99, None))
         if d <= 40: roads["name", u] = v
     names.update({u: names[roads["name", u]] for u in main if ("name", u) in roads})
-    # no benches on crossings, steps, bridges or in tunnels, nor where roads meet
-    banned = {u for u in main if "foot" not in kinds[u] and ("bad" in kinds[u] or len(roads.get(u, ())) > 2)}
+    # For new imports only propose pedestrian points. A footway does not
+    # override a crossing, road, bridge, steps or tunnel at the same node.
+    banned = {u for u in main if kinds[u] != {"foot"}}
     order = {u: i for i, u in enumerate(sorted(main))}; words = sorted({names.get(u, "") for u in main}); w = {s: i for i, s in enumerate(words)}
     out = {"name": label, "lat": lat, "lon": lon, "half": HALF, "source": "OpenStreetMap contributors, ODbL 1.0", "date": data["osm3s"]["timestamp_osm_base"][:10],
            "xy": [round(c * 10) for u in order for c in pts[u]], "street": [w[names.get(u, "")] for u in order], "streets": words,
@@ -134,9 +135,49 @@ def build(name, label, lat, lon):
            "banned": sorted(order[u] for u in banned),
            "seats": sorted({order[u] for u in S if u in order}), "places": [[k, order[u], n] for k, u, n in P if u in order],
            "homes": [[order[u], round(p[0] * 10), round(p[1] * 10)] for u, p in H if u in order]}
-    json.dump(out, open(f"data/{name}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    save(name, out)
     print(name, "nodes", len(order), "side steps", steps, "streets kept", f"{len(main) / len(adj):.0%}", "banned", len(banned), "unnamed", f"{sum(not names.get(u) for u in main) / len(main):.0%}", "seats", len(out["seats"]), "of", len(seats), "homes", len(out["homes"]), "of", len(homes), {k: sum(p[0] == k for p in out["places"]) for k in ("pharmacy", "food", "stop")})
 
-if len(sys.argv) == 5: build(sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]))
-else:
-    for name, a in AREAS.items(): build(name, *a); time.sleep(3)
+
+def exclude_junctions(data):
+    """Recheck archived networks without Overpass. Ignore inferred side steps."""
+    points = list(zip(data["xy"][::2], data["xy"][1::2]))
+    neighbours = defaultdict(set)
+    edges = data["edges"]
+    for i in range(0, len(edges), 3):
+        u, v = edges[i:i+2]
+        neighbours[u].add(v)
+        neighbours[v].add(u)
+    clearance = 50  # 5 metres in decimetres, including nearby pavement points
+    grid = defaultdict(list)
+    for u, (x, y) in enumerate(points):
+        if len(neighbours[u]) >= 3:
+            grid[x // clearance, y // clearance].append((x, y))
+    banned = set(data["banned"])
+    for u, (x, y) in enumerate(points):
+        if any(math.dist((x, y), point) <= clearance
+               for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+               for point in grid.get((x // clearance + dx, y // clearance + dy), ())):
+            banned.add(u)
+    data["banned"] = sorted(banned)
+
+def save(name, data):
+    exclude_junctions(data)
+    with open(f"data/{name}.json", "w") as f:
+        json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--recheck"]:
+        for name in AREAS:
+            with open(f"data/{name}.json") as f:
+                data = json.load(f)
+            save(name, data)
+            print(name, len(data["banned"]), "excluded")
+    elif len(sys.argv) == 5:
+        build(sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4]))
+    elif len(sys.argv) == 1:
+        for name, a in AREAS.items():
+            build(name, *a)
+            time.sleep(3)
+    else:
+        sys.exit(__doc__)
