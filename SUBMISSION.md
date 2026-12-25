@@ -1,6 +1,6 @@
 # Next Bench: submission answers
 
-Team name: Next Bench (solo entry, [[NAME]]). Track: Accessibility.
+Team name: Next Bench (solo entry, Anish Manchanda). Track: Accessibility.
 
 ## Project Title
 
@@ -33,13 +33,13 @@ Next Bench
 - Vienna plan: `docs/plan.jpg`
 - One walk, rest by rest: `docs/home.jpg`
 - Slides: `deck.html`
-- Video: [[VIDEO]]
+- Video: https://anishmanchanda.github.io/hack-urbanforge-engineering-tomorrow-s-cities/demo.mp4
 
 The two images are rendered from the app's map drawing with added text. They are not browser screenshots.
 
 ## Project Link
 
-[[REPO]]
+https://github.com/anishmanchanda/hack-urbanforge-engineering-tomorrow-s-cities
 
 ## Development Process
 
@@ -72,4 +72,4 @@ The two images are rendered from the app's map drawing with added text. They are
 
 ## Short demonstration video (encouraged, not required)
 
-[[VIDEO]]
+https://anishmanchanda.github.io/hack-urbanforge-engineering-tomorrow-s-cities/demo.mp4
