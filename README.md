@@ -69,8 +69,8 @@ A building can count once for each destination type, so these totals are not cou
 - A suggested point can fall in a traffic lane, and the screening can miss usable sites.
 - A gap missing from the map may not be missing on the street, and a mapped seat may not be usable.
 - Gains vary by area. In Bengaluru, the pharmacy plan at 100 m places 1 of 10 benches and gains 31 buildings.
-- The target of answering a new walking range within 2 seconds has not been measured in a real browser. [results/speed.json](results/speed.json) holds CPU-only timings, which exclude browser layout and paint.
-- Browser layout and touch gestures are unverified. Page tests use jsdom and a CPU canvas.
+- The target is to answer a new walking range within 2 seconds. The app shows the time to the next frame after you move the range slider, and the readings visible in the recorded browser demo are under that target. This is not a benchmark: other devices and browsers are unmeasured. [results/speed.json](results/speed.json) holds CPU-only timings, which exclude browser layout and paint.
+- The recorded demo covers one desktop-sized window. Phone layout, touch gestures and other browsers are unverified. Page tests use jsdom and a CPU canvas.
 
 ## What was reused
 

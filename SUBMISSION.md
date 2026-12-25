@@ -25,7 +25,7 @@ Next Bench
 - On 148 small networks the budget planner averaged 99.68% of the true best; the worst was 85.7%.
 - Across 12 separate ten-bench plans on real map data at 100 m, it gained 2,039 buildings, against 1,319 for a careful comparison planner and 221 for the best of four simple rules. A building can count once per destination type. The careful planner was added after the simple rules proved weak.
 
-**Limits.** Homes are buildings, guessed from map labels, not counts of people. Hills, busy crossings and bench quality are ignored. Ten-bench plans on real streets are not proven to be the best possible. A suggested point can fall in a traffic lane, because the bundled maps lack path tags. The 2 second browser response target has not been measured in a real browser.
+**Limits.** Homes are buildings, guessed from map labels, not counts of people. Hills, busy crossings and bench quality are ignored. Ten-bench plans on real streets are not proven to be the best possible. A suggested point can fall in a traffic lane, because the bundled maps lack path tags. The update times shown in the recorded browser demo are under the 2 second target; other devices and browsers have not been measured, and phone layout and touch gestures are unverified.
 
 ## Visual Demonstration
 
