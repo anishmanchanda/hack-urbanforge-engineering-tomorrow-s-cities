@@ -112,3 +112,20 @@ ul li{display:list-item;padding-block:10px}
 table{font-size:14px}
 td,th{padding:8px 2px;overflow-wrap:anywhere}
 }
+#speed{font-size:14px;color:#38594e;margin-top:-12px}
+#tour{display:inline-block;margin-top:12px;font-weight:650;font-size:16px}
+#guide:not([hidden]){display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:4;background:#123b30;color:white;padding:14px 20px;border-radius:12px;box-shadow:0 4px 16px #183e3233}
+#guide button{color:#123b30;white-space:nowrap;font-size:16px}
+#line{flex:1}
+.guided{outline:4px solid var(--orange);outline-offset:-4px}
+#plan li{flex-wrap:wrap;padding-block:8px}
+#plan details{flex-basis:100%;font-size:16px;padding:0 12px}
+#plan summary{cursor:pointer;color:var(--green)}
+.measure{display:flex;flex-wrap:wrap;gap:10px 24px;margin:12px 0}
+.measure input{width:150px;border:1px solid #94a399;background:white;border-radius:8px;padding:6px;cursor:text}
+#download{margin-bottom:24px}
+@media(max-width:760px){
+#guide:not([hidden]){flex-wrap:wrap;font-size:15px;padding:10px}
+#line{flex-basis:100%}
+#plan details{padding:6px 0}
+}

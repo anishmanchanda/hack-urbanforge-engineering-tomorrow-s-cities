@@ -1,41 +1,27 @@
-# Next Bench
+# Next Bench · Accessibility
 
-**UrbanForge · Accessibility**
+**Ten proposed benches give 373 more residential buildings in the Vienna study area a modelled route to a pharmacy at 100 m between rests.** That takes reach from 473 to 846 of 1,404 buildings.
 
-For someone who needs to rest every 100 metres, a missing bench can cut off a pharmacy.
+![Vienna pharmacy access with ten proposed benches](docs/plan.jpg)
 
-[Local demo](http://localhost:8000/) · [Project source ZIP](http://localhost:8000/next-bench.zip) · [Source files](./) · [Captioned video](docs/demo.mp4) · [Setup](README.md)
+[Watch the narrated demo](docs/demo.mp4) · [Explore the project](README.md) · [Inspect the sites](docs/survey.md) · [Source](src/bench.js)
 
-The demo and ZIP links work after starting `./run.sh` locally on the default port. Public hosting and a public repository are pending.
+## Why this matters
 
-## A walk with a place to rest
+A pharmacy can be close to home and still be out of reach when there’s nowhere to sit. Next Bench lets residents explore individual walks to pharmacies, food shops and public transport. Street teams can compare proposals, count seats in the field and re-plan when a site is unsuitable.
 
-Choose a neighbourhood, a destination and a distance between rests. Next Bench shows which residential buildings have a route. Select a home to follow each stretch, then give the planner a bench budget. Each suggested area has a map link and an estimate of the additional buildings served in that installation order.
+## How it works
 
-In the Vienna example at 100 m, 473 of 1,404 buildings have a mapped walk to a pharmacy. Ten proposed benches raise the modelled count to 853. An existing seat missing from the map might change that result. In 20 simulations with 25% more seats, the same plan gains 301 buildings on average, down from 380.
+A browser search follows mapped paths outward from destinations. Each seat restores the walking allowance. A worker scores potential sites, chains and relocations. The minimum bench count under unrestricted placement matched exhaustive checks on [3,250 generated points](results/checks.json). Budget plans on real streets remain approximate.
 
-## Engineering
+## What we learned
 
-The browser runs a search based on Dijkstra’s method from all destinations. Reaching a seat restores the distance allowance. A layered search also computes the fewest extra benches under unrestricted placement. It matched exhaustive checks through four benches on 3,250 points in 250 generated networks. The budget planner tests sites, short chains and relocations in a web worker. It averaged 99.68% of the optimal gain in 148 small generated cases. The larger plans have no optimality guarantee.
+The first comparison rules were weak. We added a planner that updates reach and estimates nearby demand in a straight line. Across [12 independent 100 m scenarios](results/real.json), Next Bench gained 2,039 buildings versus 1,319 for that planner. A building can count for multiple destinations. Single-site scoring gained 1,993, so most of the advantage came from following actual paths.
 
-At 100 m, **3,466** gains for Next Bench and **2,344** for a careful planner each sum **12 separate ten-bench plans** across four neighbourhoods and three destination types. One building may count for several destinations. The careful planner updates reach but estimates nearby demand in a straight line. Scoring individual sites along the walking network already yields 3,297 gains. [See all comparisons](results/real.json).
+Map uncertainty matters. In 20 simulations with 78 extra seats near existing Vienna seats, the same plan gained 266 buildings on average. The archived maps lack path tags. Screening for likely side paths helps, but a pin could still fall in traffic. No sites have been checked and no resident or street team has evaluated the walks. The next step is to measure pavement width, slope and actual seat gaps with them.
 
-## What changed during development
+## Availability and credits
 
-The simple placement rules were weak, so the project added the careful planner. A junction rule also let footways override road exclusions. The revised filter blocks all mapped branch points and a 5 m buffer. The same study boundary now applies to both planners.
+Run the [local demo](README.md#run-locally) or deploy the static bundle. Public hosting and a repository URL remain pending. The walkthrough records the app canvas with reformatted controls and synthetic narration. The interactive tour runs in the page.
 
-Pavements and roads may be mapped separately. Allowing inferred links up to 15 m apart takes Vienna's starting count from 473 to 714, but walls may block the links. The default follows mapped paths. With shortcuts enabled, the ten-bench gain of 330 falls to 172 in the extra-seat simulation. [See the alternate results](results/inferred.json).
-
-## Visual demonstration
-
-[Plan](docs/plan.jpg) · [A walk](docs/home.jpg) · [Comparison](docs/compare.jpg) · [Survey list](docs/list.jpg) · [Portrait map](docs/mobile.jpg)
-
-The video and stills use the application's map renderer with captions. Try home 783 at 100 m and 200 m, then return to 100 m and plan ten benches.
-
-## Field review still needed
-
-The map estimates residential buildings, omits many physical barriers and may place markers on road centrelines. Width and slope need measurement on site. The survey CSV includes these checks. Finding an existing seat or excluding an unsuitable area updates the plan. No older or disabled residents or street teams have tested the tool. No site has been verified. A next step is to walk the proposed routes with residents and compare the model with their experience.
-
-## Credits
-
-Claude (Anthropic) and OpenAI Codex wrote code, tests and text. The product runs without AI or an online service. Street data © OpenStreetMap contributors, ODbL 1.0. Related work includes research on bench spacing, Ottawa’s bench programme and the UK’s Inclusive Mobility guidance. See [sources](README.md#credits) and [disclosures](DISCLOSURES.md).
+Claude and OpenAI Codex contributed code, tests and text. Planning uses no AI. Map data © OpenStreetMap contributors, ODbL 1.0. [Sources](README.md#credits) · [Disclosures](DISCLOSURES.md)

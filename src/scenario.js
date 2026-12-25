@@ -1,29 +1,31 @@
-// A repeatable stress test, not a prediction of where unmapped seats are.
+// Conditional stress test, not a prediction of actual missing seats.
 import {reach, opened} from './bench.js'
 
 export const trials = 20
-export function extraSeats(g, kind, range, picks) {
-  let seed = 7
-  const random = () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
-    return seed / 4294967296
+export function* draws({pools,local}){
+  let seed=7
+  const random=n=>{
+    seed=(Math.imul(1664525,seed)+1013904223)>>>0
+    return Math.floor(seed/4294967296*n)
   }
-  const occupied = new Set(g.seats)
-  const pool = []
-  for (let u=0; u<g.n; u++)
-    if (!occupied.has(u)) pool.push(u)
-  const count = Math.min(pool.length, Math.round(occupied.size / 4))
-  let sum = 0
-  for (let draw=0; draw<trials; draw++) {
-    // Sample distinct points without replacement. Keep the plan fixed.
-    for (let i=0; i<count; i++) {
-      const j = i + Math.floor(random() * (pool.length-i))
-      const temp = pool[j]
-      pool[j] = pool[i]
-      pool[i] = temp
+  const count=Math.min(new Set(pools.flat()).size,Math.round(local/4))
+  for(let draw=0;draw<trials;draw++){
+    const seats=new Set(),remaining=pools.slice()
+    while(seats.size<count){
+      const index=random(remaining.length)
+      const available=remaining[index].filter(u=>!seats.has(u))
+      if(available.length)seats.add(available[random(available.length)])
+      else remaining.splice(index,1)
     }
-    const seats = pool.slice(0,count)
-    sum += opened(reach(g,kind,range,seats.concat(picks))) - opened(reach(g,kind,range,seats))
+    yield [...seats]
   }
-  return {gain:Math.round(sum/trials), count, trials}
+}
+
+export function extraSeats(g, kind, range, picks) {
+  let sum=0,count=0
+  for(const seats of draws(g.clusters)){
+    count=seats.length
+    sum+=opened(reach(g,kind,range,seats.concat(picks)))-opened(reach(g,kind,range,seats))
+  }
+  return {gain:Math.round(sum/trials), count, trials,local:g.clusters.local}
 }

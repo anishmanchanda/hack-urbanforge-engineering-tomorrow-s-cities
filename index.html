@@ -10,7 +10,8 @@
 <body>
 <header>
 <div><h1>Next Bench</h1>
-<p>For someone who must sit every <span id="defaultRange"></span> metres, a missing bench is a wall.</p></div>
+<p>For someone who must sit every <span id="defaultRange"></span> metres, a missing bench is a wall.</p>
+<a id="tour" href="?tour=1">▶ Take the narrated Vienna tour</a></div>
 <svg viewBox="0 0 420 126" width="420" aria-hidden="true" fill="none" stroke="#183e32" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
 <circle cx="294" cy="48" r="34" fill="#ffa057" stroke="none"/>
 <g stroke="#80988a" stroke-width="1.6">
@@ -27,6 +28,10 @@
 <path fill="#ff9144" d="M138 56h115v13H138zm0 17h115v12H138zm-7 19h129v9H131z"/>
 <path d="M155 62h1m79 0h1m-81 17h1m79 0h1"/></g></svg>
 </header>
+<div id="guide" hidden>
+<audio id="voice" src="docs/tour.m4a" preload="none"></audio>
+<span id="line" role="status"></span><button id="play">Play tour</button><button id="stop">Exit tour</button>
+</div>
 <main>
 <div class="tool">
 <aside>
@@ -34,6 +39,7 @@
 <label>I need to reach<select id="kind"><option value="pharmacy">a pharmacy</option><option value="food">a food shop</option><option value="stop">a bus, tram or metro stop</option></select></label>
 <label>I can walk <output id="distance"></output><br>before I must sit
 <input id="range" type="range" min="50" max="300" step="10" value="100"><span class="ends"></span></label>
+<small id="speed" role="status" hidden></small>
 <label>New benches <output id="count"></output>
 <input id="budget" type="range" min="1" max="20" value="10"><span class="ends"></span></label>
 <div class="assumptions">
@@ -57,16 +63,17 @@
 <div id="review" hidden><span id="reviewText"></span> <button id="clear">Clear observations</button></div>
 <section id="plan" hidden>
 <h2>Street survey list</h2>
-<p>Check each area on foot. A marker may be on a road centreline. Find a level site off the road, measure clear pavement width and slope, and check entrances, crossings and existing seats. No sites have been verified.</p>
-<p>Record a finding to re-plan immediately. Unsuitable sites rule out points within 15 m. An existing seat changes the starting map. Observations last until you change place or reload.</p>
-<ol></ol><button id="download">Download survey CSV</button>
+<p><span id="placement"></span> Check each area on foot. Find a level site off the road, measure clear pavement width and slope, and check entrances, crossings and existing seats. No sites have been verified.</p>
+<p>Record a finding to re-plan immediately. Unsuitable sites rule out points within 15 m. An existing seat changes the starting map. Measurements are for the CSV only. Export before changing place or reloading.</p>
+<ol></ol>
 </section>
+<button id="download" hidden>Download survey CSV</button>
 <section><h2>Does it beat a careful planner?</h2><p id="caption"></p>
-<p class="note">The last column shows the same plan’s average gain with extra seats in a simulation. A seat can complete a chain or make a proposal redundant.</p><div id="results"></div></section>
+<p class="note">The last column shows the same plan’s average gain with simulated seats within 100 m of mapped seats in the study area. A seat can complete a chain or make a proposal redundant.</p><div id="results"></div></section>
 <section><h2>Try it yourself</h2><p id="rules"></p><div id="grid"></div><p id="score" role="status"></p><button id="best">Show the best</button> <button id="reset">Start over</button></section>
 <section><h2>How it works</h2>
 <p>The map uses streets from OpenStreetMap. Homes, seats and destinations start at their nearest street points. The walk to those points is omitted. The program walks outwards from every pharmacy, shop or stop and keeps track of how much walking is left. Reaching a seat fills it up again. If it can still reach a home, someone can walk from there. By default walks follow mapped lines. Optional shortcuts link nearby lines and count the gap as walking distance. Dashed purple segments on a selected walk need checking.</p>
-<p>To choose spots, it counts exactly how many homes each possible bench would open, one by one. Some gaps need two or three benches before anything opens, so it tries short chains too. The planner excludes points within 5 m of mapped junctions with three or more street or path branches. The original filters for crossings, steps, bridges and tunnels may miss mixed-use points. These are survey areas only.</p>
+<p>To choose spots, it counts exactly how many homes each possible bench would open, one by one. Some gaps need two or three benches before anything opens, so it tries short chains too. The planner excludes points within 5 m of mapped junctions with three or more street or path branches. For the archived maps it looks for the outer line of three parallel paths with the same street label. This can miss usable streets or select a traffic lane. The original filters for crossings, steps, bridges and tunnels may miss mixed-use points. These are survey areas only.</p>
 <p>The careful planner in the chart can see which streets are reachable, and puts each bench near the most unreached homes in a straight line.</p></section>
 <section><h2>What this can't tell you</h2>
 <ul><li><strong>Whether a bench is really missing.</strong> Volunteers make this map, and it can be out of date. Check each spot on site.</li>
@@ -77,5 +84,5 @@
 <ul><li>Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, Open Database Licence.</li>
 <li>Department for Transport (UK). <a href="https://assets.publishing.service.gov.uk/media/61d32bb7d3bf7f1f72b5ffd2/inclusive-mobility-a-guide-to-best-practice-on-access-to-pedestrian-and-transport-infrastructure.pdf">Inclusive Mobility</a>. Guidance on walking distances and seat spacing.</li>
 <li>Earlier work: Ptak-Wojciechowska and colleagues (2025), <a href="https://doi.org/10.3390/su17188251">an application that analyses benches along streets</a>, and <a href="https://extranet.who.int/agefriendlyworld/afp/installation-of-benches/">Ottawa’s bench programme</a>.</li></ul></section>
-<p><a href="docs/demo.mp4">Watch the local walkthrough</a> · <a href="next-bench.zip" download>Download source</a> · <a href="README.md">Project notes</a> · <a href="DISCLOSURES.md">Credits and limitations</a></p>
+<p><a href="docs/demo.mp4">Watch the narrated video</a> · <a href="docs/survey.md">Vienna survey sheet</a> · <a href="next-bench.zip" download>Download source</a> · <a href="README.md">Project notes</a> · <a href="DISCLOSURES.md">Credits and limitations</a></p>
 </main></body></html>

@@ -45,12 +45,12 @@ test('page renders map, inspects homes, plans, stress-tests, records findings an
   const canvas=document.querySelector('canvas')
   Object.defineProperties(canvas,{clientWidth:{value:800},clientHeight:{value:600}})
   canvas.getContext=()=>surface.getContext('2d')
-  canvas.scrollIntoView=()=>{}
+  window.HTMLElement.prototype.scrollIntoView=()=>{}
   Object.assign(globalThis,{
-    document,Option:window.Option,Path2D,devicePixelRatio:1,Worker:WebWorker,
+    document,Option:window.Option,Event:window.Event,matchMedia:()=>({matches:true}),Path2D,devicePixelRatio:1,Worker:WebWorker,
     ResizeObserver:class {observe(){}},
     requestAnimationFrame:fn=>setImmediate(fn),
-    fetch:async url=>({json:async()=>JSON.parse(await get(url))})
+    fetch:async url=>({json:async()=>JSON.parse(await get(url)),text:async()=>get(url)})
   })
   t.after(()=>{for(const thread of threads)thread.terminate();window.close()})
   const change=(input,value,event='change')=>{
@@ -76,6 +76,8 @@ test('page renders map, inspects homes, plans, stress-tests, records findings an
   assert.match(el('walk').textContent,/Home →|Already at/)
   change(el('home'),-1)
   change(el('range'),200,'input')
+  await wait(()=>!el('speed').hidden)
+  assert.match(el('speed').textContent,/200 m update .*ms to next frame/)
   assert.doesNotMatch(el('summary').textContent,/473 of/)
   change(el('range'),100,'input')
   el('links').click()
@@ -96,9 +98,13 @@ test('page renders map, inspects homes, plans, stress-tests, records findings an
   assert.ok(document.querySelector('ol [aria-current]'))
   let downloaded
   window.HTMLAnchorElement.prototype.click=function(){downloaded=this.href}
+  assert.match(document.querySelector('ol summary').textContent,/Outer line/)
+  const fields=document.querySelectorAll('ol li:first-child input')
+  ;['2','1.8','3'].forEach((value,i)=>change(fields[i],value,'input'))
   el('download').click()
   const csv=await (await fetchLocal(downloaded)).text()
   assert.match(csv,/clear pavement width.*slope/)
+  assert.match(csv.split('\r\n')[1],/,1\.8,3,.*?,2$/)
   assert.equal(csv.split('\r\n').length,row.picks.length+1)
   change(document.querySelector('ol select'),'Too narrow')
   await wait(()=>!el('find').disabled)
@@ -112,6 +118,28 @@ test('page renders map, inspects homes, plans, stress-tests, records findings an
   el('clear').click()
   change(el('budget'),2,'input') // cancel the running worker
   assert.ok(el('plan').hidden && el('review').hidden && !el('find').disabled)
+  change(el('budget'),10,'input')
+  const {tour}=await import('../src/tour.js')
+  tour()
+  await wait(()=>!el('play').disabled)
+  const tick=n=>{
+    el('voice').currentTime=n*9+.1
+    el('voice').ontimeupdate()
+  }
+  tick(0)
+  assert.match(el('line').textContent,/Imagine/)
+  tick(1)
+  assert.match(el('walk').textContent,/needs at least/)
+  tick(2)
+  assert.match(el('walk').textContent,/Home →/)
+  tick(4)
+  await wait(()=>!el('find').disabled)
+  tick(5)
+  assert.match(el('walk').textContent,/rest/)
+  tick(9)
+  assert.ok(document.querySelector('details').open)
+  assert.match(el('line').textContent,/residents/)
+  change(el('budget'),2,'input')
   change(el('area'),'hamburg')
   await wait(()=>!el('find').disabled)
   change(el('kind'),'food')

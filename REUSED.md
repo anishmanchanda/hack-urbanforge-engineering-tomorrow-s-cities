@@ -1,3 +1,3 @@
 # Reuse
 
-This round continues the Next Bench code, OpenStreetMap snapshots, illustration, tests and documentation supplied in the checkout. No code was taken from .hackpilot/reuse. See [Disclosures](DISCLOSURES.md) for provenance, licences and development tools.
+This work continues the supplied Next Bench project, including its algorithms, map renderer, interface, OpenStreetMap snapshots, illustration, tests and documentation. No separate earlier project code was imported. [Disclosures](DISCLOSURES.md) list dependencies, data licences and AI assistance.

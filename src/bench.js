@@ -1,6 +1,8 @@
 // Who can reach a place when they must sit down every `range` metres, and where new benches help most.
 // Lengths inside are whole decimetres, so results never depend on rounding.
 
+import {sidePaths,localPools} from './sites.js'
+
 export function load(data, {sideSteps = false, excluded = []} = {}) {
   const n = data.xy.length / 2, count = new Int32Array(n + 1), edges = sideSteps && data.links ? data.edges.concat(data.links) : data.edges
   for (let i = 0; i < edges.length; i += 3) { count[edges[i] + 1]++; count[edges[i + 1] + 1]++ }
@@ -13,15 +15,20 @@ export function load(data, {sideSteps = false, excluded = []} = {}) {
   const spot = new Int32Array(n).fill(-1), bad = new Set(data.banned || []), queue = []
   // Use the same study square as the comparison planners. Outlying
   // streets remain walkable. Field exclusions cover a 15 m radius.
+  // Tagged imports carry the builder's whitelist. Never infer extra
+  // permission from geometry when that evidence is available.
+  const evidence=data.siteWays ? new Map(Object.entries(data.siteWays).map(([u,t])=>[+u,t]))
+    : data.streets && data.street ? sidePaths(data) : null
   const edge = (data.half ?? Infinity) * 10
   for (let u = 0; u < n; u++) {
     const x = data.xy[2*u], y = data.xy[2*u+1]
-    if (Math.max(Math.abs(x), Math.abs(y)) > edge ||
+    if ((evidence && !evidence.has(u)) || Math.max(Math.abs(x), Math.abs(y)) > edge ||
         excluded.some(v => Math.hypot(x-data.xy[2*v], y-data.xy[2*v+1]) <= 150)) bad.add(u)
   }
   for (let u = 0; u < n; u++) if (!bad.has(u)) { spot[u] = u; queue.push(u) }
   for (const u of queue) for (let e = count[u]; e < count[u + 1]; e++) if (spot[to[e]] < 0) { spot[to[e]] = spot[u]; queue.push(to[e]) }
-  return { n, spot, first: count, to, len, homes, total: data.homes.length, seats: data.seats, places: data.places }
+  const clusters = evidence ? localPools(data,spot) : null
+  return { n, spot, evidence, clusters, first: count, to, len, homes, total: data.homes.length, seats: data.seats, places: data.places }
 }
 
 // Highest value first. Entries are [value, node]; stale ones are skipped by the caller.

@@ -18,20 +18,25 @@ for (const sideSteps of [false, true]) {
 rows.length = 0
 for (const area of AREAS) {
   const data = JSON.parse(readFileSync(`data/${area}.json`)), g = load(data,{sideSteps}), inside = [], edge = data.half * 10
-  for (let u = 0; u < g.n; u++) if (Math.abs(data.xy[2 * u]) <= edge && Math.abs(data.xy[2 * u + 1]) <= edge && g.spot[u] === u) inside.push(u)
-  const far = starts => { const { d } = walk(g, starts); return inside.reduce((a, u) => d[u] !== Infinity && d[u] > d[a] ? u : a, inside[0]) }
+  for (let u = 0; u < g.n; u++) if (Math.abs(data.xy[2 * u]) <= edge && Math.abs(data.xy[2 * u + 1]) <= edge && g.spot[u] === u && !g.seats.includes(u)) inside.push(u)
+  const far = starts => { const { d } = walk(g, starts); return inside.reduce((a, u) => d[u] !== Infinity && (!Number.isFinite(d[a]) || d[u] > d[a]) ? u : a, inside[0]) }
   // farthest from any seat, then farthest from those too
   const gaps = []; for (let i = 0; i < BUDGET; i++) gaps.push(far([...g.seats, ...gaps]))
   for (const kind of KINDS) for (const range of [50, 100, 150, 200]) {
     const starts = g.places.filter(p => p[0] === kind).map(p => p[1]), base = opened(reach(g, kind, range)), gain = c => opened(reach(g, kind, range, c)) - base
     const p = plan(g, kind, range, BUDGET), r = rng(7), seat = new Set(g.seats)
-    const random = Array.from({ length: 40 }, () => gain(Array.from({ length: BUDGET }, () => inside[r() * inside.length | 0]))).reduce((a, b) => a + b) / 40
+    function sample(){
+      const sites=inside.slice()
+      return Array.from({length:Math.min(BUDGET,sites.length)},()=>sites.splice(Math.floor(r()*sites.length),1)[0])
+    }
+    const random = Array.from({ length: 40 }, () => gain(sample())).reduce((a, b) => a + b) / 40
     // busiest: seatless points passed by the most homes on their shortest walk, at least 100 m apart
     const { d, back } = walk(g, starts), use = Int32Array.from(g.homes); for (const u of Array.from(d.keys()).filter(u => d[u] < Infinity).sort((a, b) => d[b] - d[a])) if (back[u] >= 0) use[back[u]] += use[u]
     const busy = [], ok = u => !seat.has(u) && busy.every(b => Math.hypot(data.xy[2 * u] - data.xy[2 * b], data.xy[2 * u + 1] - data.xy[2 * b + 1]) > 1000)
     for (const u of inside.toSorted((a, b) => use[b] - use[a])) if (busy.length < BUDGET && ok(u)) busy.push(u)
     // spread evenly: a grid over the square, moved to the nearest street
-    const even = Array.from({ length: BUDGET }, (_, i) => [(i % 5 - 2) * edge / 2.5, (i < 5 ? -.5 : .5) * edge]).map(([x, y]) => inside.reduce((a, u) => Math.hypot(data.xy[2 * u] - x, data.xy[2 * u + 1] - y) < Math.hypot(data.xy[2 * a] - x, data.xy[2 * a + 1] - y) ? u : a, inside[0]))
+    const even = [], grid = Array.from({ length: BUDGET }, (_, i) => [(i % 5 - 2) * edge / 2.5, (i < 5 ? -.5 : .5) * edge])
+    for(const [x,y] of grid)even.push(inside.filter(u=>!even.includes(u)).reduce((a, u) => Math.hypot(data.xy[2 * u] - x, data.xy[2 * u + 1] - y) < Math.hypot(data.xy[2 * a] - x, data.xy[2 * a + 1] - y) ? u : a))
     // A careful planner, added after seeing how weak the rules above are: sees which streets can already be reached, and each time puts a
     // bench on the reachable point with the most unreached homes within the range in a straight line, not counting homes near a bench already placed.
     const careful = []
@@ -49,10 +54,10 @@ for (const area of AREAS) {
       careful.push(spot)
     }
     const simple = { random: Math.round(random), even: gain(even), longestGap: gain(gaps), busiest: gain(busy), careful: gain(careful), oneAtATime: gain(plan(g, kind, range, BUDGET, () => {}, true).picks) }
-    // What if the map misses benches? Add a quarter more seats at random and score the same plan.
+    // What if the map misses benches? Add seats in clusters near mapped local seats and score the same plan.
     const missing = extraSeats(g,kind,range,p.picks)
     if (p.picks.some(u => !inside.includes(u)) || p.total !== base + gain(p.picks)) throw Error('Invalid plan')
-    rows.push({ area, kind, range, homes: g.total, before: base, after: p.total, beforePercent: pct(base, g.total), afterPercent: pct(p.total, g.total), tool: p.total - base, ...simple, ifQuarterMoreSeatsExist: missing.gain, picks: p.picks, carefulPicks: careful })
+    rows.push({ area, kind, range, homes: g.total, before: base, after: p.total, beforePercent: pct(base, g.total), afterPercent: pct(p.total, g.total), tool: p.total - base, ...simple, localSeats: missing.local, extraSeats: missing.count, ifQuarterMoreSeatsExist: missing.gain, picks: p.picks, carefulPicks: careful })
   }
 }
 const sum = (list, k) => list.reduce((a, r) => a + r[k], 0), names = ['random', 'even', 'longestGap', 'busiest']

@@ -1,23 +1,27 @@
 # Disclosures
 
-**AI assistance.** Claude (Anthropic) and OpenAI Codex wrote the code, tests and text in this repository. Claude chose the idea, set the pass marks, wrote the map builder, the algorithm, its tests and comparisons, and reviewed and tested the page. Codex built the page from Claude's written specification.
+## Authorship
 
-**AI in the product.** None. It is a search over a street network. It uses no trained model and no outside service.
+The supplied project notes credit Claude (Anthropic) with the idea, pass marks, map builder, algorithms, comparisons, tests and page review. They credit OpenAI Codex with the page built from Claude’s specification. Both contributed text and code. The notes date the project’s start to 25 December 2026.
 
-**Earlier work.** None. Everything was written for UrbanForge, starting on 25 December 2026. The search builds on Dijkstra's shortest-path method (1959), a standard technique.
+OpenAI Codex continued that checkout, including site screening, simulations, field forms, narration tooling, the guided tour, deployment packaging, tests and documentation. No hand coding, field work or independent review by the entrant is claimed.
 
-**Libraries.** None in the page. The map builder uses Python's standard library.
+## Data and limitations
 
-**Data.** Streets, buildings, seats, shops, pharmacies and stops: © OpenStreetMap contributors, [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/), downloaded through the Overpass API on 25 December 2026. The files `data/*.json` are derived from it and keep that licence. They hold building positions but no names or addresses of people.
+The search builds on Dijkstra’s shortest-path method (1959). The planner uses no AI, account or outside service. No older or disabled resident, planner or city has tested it. No proposed site has been checked on foot or against imagery. The puzzle, test fixtures and extra-seat scenarios are generated examples. Read the [method and limitations](README.md#what-we-learned) before interpreting results.
 
-**Facts.** Walking distances and seat spacing: Department for Transport, *Inclusive Mobility* (UK), sections 3.4 and 4.5.
+Streets, buildings, seats, shops, pharmacies and stops © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), supplied as Overpass extracts. The derived maps in `data/*.json` retain the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file includes its snapshot date. The project code uses the [MIT licence](LICENSE).
 
-**Not tested.** No older or disabled person, planner or city has tested this. No suggested spot has been checked on site.
+## Production
 
-**Licence.** Code: MIT, see `LICENSE`. Map data: ODbL 1.0.
+The browser app and Python server have no third-party runtime dependencies. Tests and recorded illustrations use jsdom and @napi-rs/canvas. FFmpeg and libx264 encode the video. Its map comes from running the app with a worker and scripted controls. The surrounding text uses the page values with a separate layout. Desktop and phone illustrations are canvas renders. Browser layout, gestures and performance remain unverified here.
 
-## Fix round
+The narration is synthetic speech generated offline using Kokoro-82M (Apache 2.0), its af_heart voice, ONNX Runtime, phonemizer and the @pipedog/kokoro vocabulary. The playable audio and captions are bundled. The model is only needed to regenerate the recording. After installing the test dependencies, optional production commands are
 
-OpenAI Codex continued the supplied checkout and wrote the corrective code, tests, documentation and captioned video generator. The earlier authorship description above comes from the supplied project notes. No manual coding, independent user review or field testing by the entrant is asserted.
+```sh
+npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund --cache ./node_modules/.npm kokoro-q8-shards@1.0.0 onnxruntime-node@1.21.0 phonemizer@1.2.1 @pipedog/kokoro@0.12.0 kokoro-js@1.2.1
+node bench/narrate.mjs
+node bench/demo.mjs
+```
 
-The page and Python server have no third-party runtime packages. The automated page check and presentation generator use jsdom and @napi-rs/canvas. The video uses FFmpeg with libx264. The simulated seats and puzzle are generated examples. The local archive and walkthrough have no public hosting. See [reuse notes](REUSED.md).
+[Related work and guidance](README.md#credits) include *Inclusive Mobility* sections 3.4 and 4.5, research on seat spacing and Ottawa’s programme.

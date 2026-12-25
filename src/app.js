@@ -1,4 +1,5 @@
 import {load,reach,opened,fewest,plan} from './bench.js'
+import {survey} from './sites.js'
 import {trials} from './scenario.js'
 import {route} from './route.js'
 import {streetMap} from './map.js'
@@ -13,7 +14,7 @@ const benches=n=>n===1?'bench':'benches'
 const json=async url=>(await fetch(url)).json()
 const updateMap=streetMap(document.querySelector('canvas'),inspect)
 let data,g,model,worker,request=0,needs,networks,linkPairs
-const shortcuts=$('links'), observations=new Map()
+const shortcuts=$('links'), observations=new Map(), measurements=new Map()
 function rebuild(){
   const excluded=[], seats=[...data.seats]
   for(const [u,reason] of observations){
@@ -41,9 +42,24 @@ $('defaultRange').textContent=initial
 for(const slider of [range,budget]){
   const unit=slider===range?' m':''
   slider.nextElementSibling.innerHTML='<span>'+slider.min+unit+'</span><span>'+slider.max+unit+'</span>'
-  slider.oninput=refresh
+  slider.oninput=()=>{
+    const start=performance.now()
+    refresh()
+    const id=renderID
+    // Map draw is queued in refresh. Wait one more frame for a paint opportunity.
+    if(data&&slider===range)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(id!==renderID||document.hidden)return
+      const ms=Math.ceil(performance.now()-start)
+      $('speed').textContent=range.value+' m update · '+ms+' ms to next frame after drawing · '+(ms<2000?'under':'at or above')+' 2 s target'
+      $('speed').hidden=false
+    }))
+  }
 }
+let renderID=0
 function cancel(){
+  renderID++
+  $('speed').hidden=true
+  $('download').hidden=true
   worker?.terminate()
   worker=null
   find.textContent='Plan bench locations'
@@ -54,6 +70,7 @@ function cancel(){
 async function loadArea(){
   const id=++request
   observations.clear()
+  measurements.clear()
   $('review').hidden=true
   $('contrast').textContent=''
   data=model=null
@@ -111,7 +128,7 @@ function refresh(rows=null, sensitivity){
     list(rows)
     $('sensitivity').hidden=false
     $('sensitivity').textContent=rows.length?
-      'Missing seats simulation · With '+number(sensitivity.count)+' extra seats (about 25% more), the same plan opens '+homes(sensitivity.gain)+' on average across '+sensitivity.trials+' random maps.':
+      'Missing seats simulation · Add '+number(sensitivity.count)+' seats near the '+number(sensitivity.local)+' mapped in the study area. The same plan opens '+homes(sensitivity.gain)+' on average across '+sensitivity.trials+' simulations.':
       'No additional homes found. Try a different budget or walking range.'
   }
 }
@@ -164,18 +181,23 @@ function list(rows){
   const ol=document.querySelector('ol')
   ol.replaceChildren()
   $('plan').hidden=!rows.length
-  const csv=['number,street,latitude,longitude,homes opened,clear pavement width (m),slope (%),off road,obstructions,existing seat,review status,destination,range (m),inferred links']
+  $('placement').textContent=data.siteWays?'These pins follow tagged pedestrian ways.':'Pins follow outer lines of parallel streets. A line could still be a traffic lane. The offsets below do not measure pavement width.'
+  $('download').hidden=!rows.length&&!observations.size&&!measurements.size
+  const header='number,street,latitude,longitude,homes opened,clear pavement width (m),slope (%),off road,obstructions,existing seat,review status,destination,range (m),inferred links,map evidence,nearest mapped seat (m),same street mapped seats within 100 m,same street observed seats within 100 m'
+  let csv
   const csvRow=(at,index,opens,status)=>{
     const [x,y]=xy(at)
     const lat=(data.lat+y/10/110574).toFixed(7)
     const lon=(data.lon+x/10/(111320*Math.cos(data.lat*Math.PI/180))).toFixed(7)
     const safeName=street(at).replace(/^[=+@-]/,"'$&").replaceAll('"','""')
-    csv.push([index,'"'+safeName+'"',lat,lon,opens,'','','','','',status,kind.value,range.value,shortcuts.checked].join(','))
-    return {lat,lon}
+    const {basis,local,nearest}=survey(data,g,at)
+    const {width='',slope='',count=''}=measurements.get(at)||{}
+    if(csv)csv.push([index,'"'+safeName+'"',lat,lon,opens,width,slope,'','',status==='Existing seat'?'yes':'',status,kind.value,range.value,shortcuts.checked,'"'+basis.replaceAll('"','""')+'"',nearest,local,count].join(','))
+    return {lat,lon,basis,local,nearest}
   }
   rows.forEach(({at,opens},i)=>{
     const [x,y]=xy(at)
-    const {lat,lon}=csvRow(at,i+1,opens,'Needs site check')
+    const {lat,lon,basis,local,nearest}=csvRow(at,i+1,opens,'Needs site check')
     const li=document.createElement('li'),button=document.createElement('button'),a=document.createElement('a')
     const next=rows.findIndex((r,j)=>j>i&&r.opens)
     button.textContent=(i+1)+'. '+street(at)+', '+(opens||next<0?'opens '+homes(opens):'needed for bench '+(next+1))
@@ -202,11 +224,37 @@ function list(rows){
       refresh()
       find.click()
     }
-    li.append(button,a,review)
+    const detail=document.createElement('details'),summary=document.createElement('summary')
+    summary.textContent=basis+' · Site measurements'
+    const note=document.createElement('p')
+    note.textContent='Nearest mapped seat · '+nearest+' m. Same street label within a 100 m radius · '+local+' mapped. Count both sides on foot.'
+    const fields=document.createElement('div')
+    fields.className='measure'
+    for(const [key,title] of [['count','Seats counted'],['width','Clear width (m)'],['slope','Slope (%)']]){
+      const label=document.createElement('label'),input=document.createElement('input')
+      label.textContent=title
+      input.type='number'
+      input.min='0'
+      input.step=key==='count'?'1':'any'
+      input.value=measurements.get(at)?.[key]||''
+      input.oninput=()=>{
+        const values=measurements.get(at)||{}
+        values[key]=input.validity.valid?input.value:''
+        measurements.set(at,values)
+        if(!input.validity.valid)input.reportValidity()
+      }
+      label.append(input)
+      fields.append(label)
+    }
+    detail.append(summary,note,fields)
+    li.append(button,a,review,detail)
     ol.append(li)
   })
-  for(const [u,reason] of observations)csvRow(u,'','',reason)
   $('download').onclick=()=>{
+    csv=[header]
+    rows.forEach(({at,opens},i)=>csvRow(at,i+1,opens,'Needs site check'))
+    for(const [u,reason] of observations)csvRow(u,'','',reason)
+    for(const u of measurements.keys())if(!observations.has(u)&&!rows.some(r=>r.at===u))csvRow(u,'','','Previous survey point')
     const a=document.createElement('a')
     a.download=area.value+'-benches.csv'
     a.href=URL.createObjectURL(new Blob([csv.join('\r\n')],{type:'text/csv;charset=utf-8'}))
@@ -227,8 +275,8 @@ async function comparison(){
     chart.innerHTML+='<b>'+r.range+' m</b><div class="group">'+bars.map(([title,n])=>'<div class="bar">'+title+'<div style="width:'+100*n/max+'%"></div>'+number(n)+'</div>').join('')+'</div>'
   }
   const table=document.createElement('table')
-  table.innerHTML='<thead><tr><th>At '+initial+' m</th><th>Before</th><th>After</th><th>Gain</th><th>Gain with<br>+25% seats</th></tr></thead><tbody>'+cases.map(r=>'<tr><td>'+area.querySelector('[value='+r.area+']').text+' · '+types[r.kind][0]+'</td><td>'+r.beforePercent+'%</td><td>'+r.afterPercent+'%</td><td>'+number(r.tool)+'</td><td>'+number(r.ifQuarterMoreSeatsExist)+'</td></tr>').join('')+'</tbody>'
-  table.setAttribute('aria-label','Gain in homes with mapped seats and with 25% more seats over '+trials+' simulations')
+  table.innerHTML='<thead><tr><th>At '+initial+' m</th><th>Before</th><th>After</th><th>Gain</th><th>Gain with<br>extra seats</th></tr></thead><tbody>'+cases.map(r=>'<tr><td>'+area.querySelector('[value='+r.area+']').text+' · '+types[r.kind][0]+'</td><td>'+r.beforePercent+'%</td><td>'+r.afterPercent+'%</td><td>'+number(r.tool)+'</td><td>'+number(r.ifQuarterMoreSeatsExist)+'</td></tr>').join('')+'</tbody>'
+  table.setAttribute('aria-label','Gain in homes with mapped seats and with extra local seats over '+trials+' simulations')
   $('results').replaceChildren(chart,table)
 }
 function puzzle(){
@@ -274,6 +322,11 @@ function puzzle(){
   render()
 }
 refresh()
-loadArea()
+loadArea().then(async()=>{
+  if(data&&document.location?.search==='?tour=1'){
+    const {tour}=await import('./tour.js')
+    tour()
+  }
+})
 comparison()
 puzzle()

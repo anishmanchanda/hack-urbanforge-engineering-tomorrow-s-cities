@@ -10,7 +10,21 @@ HALF, EDGE, STEP = 600, 400, 10  # metres: half the study square, extra margin o
 NOT_WALKED = {"motorway", "motorway_link", "trunk", "trunk_link", "construction", "proposed", "corridor", "elevator", "platform", "raceway", "bus_guideway", "razed", "abandoned"}
 SIDESTEP = 15  # metres: pavements and roadway are often drawn as separate lines; people can step between lines this close
 MAIN_ROADS = {"primary", "primary_link", "secondary", "secondary_link", "trunk"}  # these are crossed only where the map shows a way
-FOOT = {"footway", "pedestrian", "path", "living_street", "track"}
+FOOT = {"footway", "pedestrian"}
+SITE_TAGS = ("highway", "footway", "access", "foot", "incline", "width", "surface",
+             "crossing", "bridge", "tunnel", "indoor", "motor_vehicle", "vehicle", "bicycle")
+
+def way_kind(t):
+    if (t["highway"] == "steps" or t.get("footway") == "crossing"
+            or any(t.get(key, "no") != "no" for key in ("crossing", "bridge", "tunnel", "indoor"))):
+        return "bad"
+    # Conservative screening only. Unknown grade still requires a field check.
+    if (t["highway"] in FOOT and t.get("incline", "0") in ("0", "0%", "0.0%")
+            and all(t.get(k, "no") == "no" for k in ("vehicle", "motor_vehicle"))
+            and t.get("bicycle") != "designated"):
+        return "foot"
+    return "road"
+
 NOT_HOMES = {"garage", "garages", "shed", "roof", "carport", "hut", "school", "university", "college", "kindergarten", "church", "chapel", "cathedral", "mosque", "temple", "synagogue", "hospital", "office", "commercial", "retail", "industrial", "warehouse", "public", "civic", "government", "train_station", "transportation", "kiosk", "service", "greenhouse", "ruins", "construction", "hotel", "supermarket", "sports_centre", "grandstand", "toilets", "parking", "bunker", "storage_tank", "fire_station"}
 
 def overpass(q):
@@ -38,13 +52,14 @@ def build(name, label, lat, lon):
         if k not in index: index[k] = len(pts); pts.append(k)
         return index[k]
     segments, seats, places, homes = [], [], [], []
+    way_tags = {}
     for e in data["elements"]:
         t = e.get("tags", {})
         if "highway" in t and e["type"] == "way":
             if t["highway"] in NOT_WALKED or t.get("foot") in ("no", "private") or t.get("access") in ("private", "no") and t.get("foot") not in ("yes", "designated") or t.get("area") == "yes": continue
             g = [xy(p) for p in e["geometry"]]
-            kind = ("bad" if t["highway"] == "steps" or t.get("footway") == "crossing" or t.get("tunnel", "no") != "no" or t.get("bridge", "no") != "no" or t.get("indoor") == "yes"
-                    else "foot" if t["highway"] in FOOT else "road")
+            kind = way_kind(t)
+            way_tags[e["id"]] = {key:t[key] for key in SITE_TAGS if key in t}
             segments += [(a, b, t.get("name", ""), kind, e["id"], t["highway"] in MAIN_ROADS) for a, b in zip(g, g[1:]) if a != b]
             continue
         c = xy(e) if "lat" in e else xy({"lat": (e["bounds"]["minlat"] + e["bounds"]["maxlat"]) / 2, "lon": (e["bounds"]["minlon"] + e["bounds"]["maxlon"]) / 2})
@@ -133,6 +148,8 @@ def build(name, label, lat, lon):
            "edges": [n for u in order for v, d in adj[u].items() if u < v and (u, v) not in links for n in (order[u], order[v], round(d * 10))],
            "links": [n for u in order for v, d in adj[u].items() if u < v and (u, v) in links for n in (order[u], order[v], round(d * 10))],
            "banned": sorted(order[u] for u in banned),
+           "wayTags": way_tags,
+           "siteWays": {order[u]: sorted(ways[u]) for u in order if u not in banned},
            "seats": sorted({order[u] for u in S if u in order}), "places": [[k, order[u], n] for k, u, n in P if u in order],
            "homes": [[order[u], round(p[0] * 10), round(p[1] * 10)] for u, p in H if u in order]}
     save(name, out)
