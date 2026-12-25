@@ -69,12 +69,12 @@ A building can count once for each destination type, so these totals are not cou
 - A suggested point can fall in a traffic lane, and the screening can miss usable sites.
 - A gap missing from the map may not be missing on the street, and a mapped seat may not be usable.
 - Gains vary by area. In Bengaluru, the pharmacy plan at 100 m places 1 of 10 benches and gains 31 buildings.
-- The target is to answer a new walking range within 2 seconds. The app shows the time to the next frame after you move the range slider, and the readings visible in the recorded browser demo are under that target. This is not a benchmark: other devices and browsers are unmeasured. [results/speed.json](results/speed.json) holds CPU-only timings, which exclude browser layout and paint.
-- The recorded demo covers one desktop-sized window. Phone layout, touch gestures and other browsers are unverified. Page tests use jsdom and a CPU canvas.
+- The target is to answer a new walking range within 2 seconds. [results/speed.json](results/speed.json) records 61 to 81 ms per new range for the Vienna pharmacy map, CPU only, one sample each (`node bench/demo.mjs`, which needs FFmpeg). That excludes browser layout and paint. The app shows the time to the next frame after you move the range slider; other devices and browsers are unmeasured.
+- Phone layout, touch gestures and other browsers are unverified. Page tests use jsdom and a CPU canvas.
 
 ## What was reused
 
-No earlier code was used. Everything was written for UrbanForge, starting on 25 December 2026. Where [DISCLOSURES.md](DISCLOSURES.md) and [REUSED.md](REUSED.md) speak of a "supplied" or continued project, they mean the Next Bench work from earlier in this same build.
+No earlier code was used. Everything was written for UrbanForge, starting on 25 December 2026.
 
 - Data: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/), downloaded through the Overpass API. The derived data files keep that licence.
 - Method: the search builds on Dijkstra's shortest-path method (1959).

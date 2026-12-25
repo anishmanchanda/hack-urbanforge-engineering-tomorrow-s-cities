@@ -1,3 +1,3 @@
 # Reuse
 
-This work continues the supplied Next Bench project, including its algorithms, map renderer, interface, OpenStreetMap snapshots, illustration, tests and documentation. No separate earlier project code was imported. [Disclosures](DISCLOSURES.md) list dependencies, data licences and AI assistance.
+No earlier code was used. Everything was written for UrbanForge, starting on 25 December 2026. [Disclosures](DISCLOSURES.md) list dependencies, data licences and AI assistance.

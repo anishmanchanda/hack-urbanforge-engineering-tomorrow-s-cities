@@ -2,15 +2,17 @@
 
 ## Authorship
 
-The supplied project notes credit Claude (Anthropic) with the idea, pass marks, map builder, algorithms, comparisons, tests and page review. They credit OpenAI Codex with the page built from Claude’s specification. Both contributed text and code. The notes date the project’s start to 25 December 2026.
+Claude (Anthropic) and OpenAI Codex wrote the code, tests and text. Claude also chose the idea, set the pass marks, wrote the map builder and algorithm, and reviewed and tested the page. Codex built the page from Claude’s specification.
 
-OpenAI Codex continued that checkout, including site screening, simulations, field forms, narration tooling, the guided tour, deployment packaging, tests and documentation. No hand coding, field work or independent review by the entrant is claimed.
+Codex later added site screening, simulations, field forms, narration tooling, the guided tour and deployment packaging. The entrant directed the agents. No hand coding, field work or independent code review by the entrant is claimed.
+
+No earlier code was used. Everything was written for UrbanForge, starting on 25 December 2026.
 
 ## Data and limitations
 
 The search builds on Dijkstra’s shortest-path method (1959). The planner uses no AI, account or outside service. No older or disabled resident, planner or city has tested it. No proposed site has been checked on foot or against imagery. The puzzle, test fixtures and extra-seat scenarios are generated examples. Read the [method and limitations](README.md#limits) before interpreting results.
 
-Streets, buildings, seats, shops, pharmacies and stops © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), supplied as Overpass extracts. The derived maps in `data/*.json` retain the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file includes its snapshot date. The project code uses the [MIT licence](LICENSE).
+Streets, buildings, seats, shops, pharmacies and stops © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), downloaded through the Overpass API. The derived maps in `data/*.json` retain the [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Each file includes its snapshot date. The project code uses the [MIT licence](LICENSE).
 
 ## Production
 
