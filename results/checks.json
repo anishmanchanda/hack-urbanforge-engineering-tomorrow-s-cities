@@ -1,0 +1,14 @@
+{
+ "fewest": {
+  "networks": 250,
+  "points": 3250,
+  "wrong": 0,
+  "mostBenchesNeeded": 4
+ },
+ "budget": {
+  "networks": 148,
+  "averageShareOfBest": 0.9968,
+  "worst": 0.857,
+  "exactlyBest": 143
+ }
+}

@@ -1,0 +1,9 @@
+{
+  "note": "One sample per range, Vienna pharmacy on mapped paths. Milliseconds for reach plus CPU map drawing in bench/demo.mjs. Excludes DOM updates, comparison graph and browser painting. For an in-browser measurement, move the range slider in the app.",
+  "newDistance": {
+    "50 m": 81.1,
+    "100 m": 61.2,
+    "200 m": 79.9,
+    "300 m": 78.2
+  }
+}

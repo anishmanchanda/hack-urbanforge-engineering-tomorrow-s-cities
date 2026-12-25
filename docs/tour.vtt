@@ -1,0 +1,31 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:09.000
+Imagine you need to sit every hundred meters. The pharmacy is nearby, but what if there’s nowhere to rest along the way?
+
+00:00:09.000 --> 00:00:18.000
+Here’s one home in Vienna. At a hundred meters, there’s a gap between rests. The pharmacy is out of reach.
+
+00:00:18.000 --> 00:00:27.000
+Stretch the limit to two hundred meters and a walk appears. But changing a slider is easier than changing how far someone can walk.
+
+00:00:27.000 --> 00:00:36.000
+Let’s keep the original limit and change the street instead. Where could ten new benches help the most?
+
+00:00:36.000 --> 00:00:45.000
+Next Bench tests locations along the walking network. The orange diamonds show which buildings would gain a route.
+
+00:00:45.000 --> 00:00:54.000
+Look at that same home again. Follow the dark line to the pharmacy. Now every stretch between rests fits within a hundred meters.
+
+00:00:54.000 --> 00:01:03.000
+The survey list shows which locations help the most. Each count depends on the benches already placed above it.
+
+00:01:03.000 --> 00:01:12.000
+These are possible side paths. The map can’t confirm clear space or a level surface. Check both before choosing a spot.
+
+00:01:12.000 --> 00:01:21.000
+What if the map missed some seats? Adding simulated seats near known ones reduces the expected benefit in this example.
+
+00:01:21.000 --> 00:01:30.000
+Try the plan with residents. Walk the route, count the real seats, and use those findings to change the plan.
